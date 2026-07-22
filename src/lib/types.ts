@@ -1,0 +1,41 @@
+export type BillingCycle = "monthly" | "annual";
+
+export type Category = {
+  id: string;
+  name: string;
+  color: string;
+};
+
+export type Account = {
+  id: string;
+  name: string;
+};
+
+export type Subscription = {
+  id: string;
+  name: string;
+  amount_cents: number;
+  currency: "CAD";
+  billing_cycle: BillingCycle;
+  billing_day: number;
+  billing_month: number | null;
+  starts_on: string;
+  ends_on: string | null;
+  category_id: string;
+  account_id: string;
+  website_url: string | null;
+  icon_url: string | null;
+  is_active: boolean;
+};
+
+export type SubscriptionDraft = Omit<Subscription, "id" | "currency"> & {
+  id?: string;
+  currency?: "CAD";
+  new_category_name?: string;
+  new_account_name?: string;
+};
+
+export type ChargeOccurrence = {
+  subscription: Subscription;
+  date: Date;
+};

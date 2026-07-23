@@ -10,6 +10,7 @@ import type {
   SubscriptionDraft,
 } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { suggestCategoryId } from "@/lib/subscriptions";
 
 function todayString() {
   const today = new Date();
@@ -49,8 +50,9 @@ export function SubscriptionForm({
   );
   const [endsOn, setEndsOn] = useState(subscription?.ends_on ?? "");
   const [categoryId, setCategoryId] = useState(
-    subscription?.category_id ?? categories[0]?.id ?? "",
+    subscription?.category_id ?? suggestCategoryId("", "", categories),
   );
+  const [categoryTouched, setCategoryTouched] = useState(Boolean(subscription));
   const [accountId, setAccountId] = useState(
     subscription?.account_id ?? accounts[0]?.id ?? "",
   );
@@ -152,7 +154,15 @@ export function SubscriptionForm({
             <Field label="Subscription name">
               <input
                 value={name}
-                onChange={(event) => setName(event.target.value)}
+                onChange={(event) => {
+                  const nextName = event.target.value;
+                  setName(nextName);
+                  if (!categoryTouched && !newCategory) {
+                    setCategoryId(
+                      suggestCategoryId(nextName, websiteUrl, categories),
+                    );
+                  }
+                }}
                 placeholder="e.g. Notion"
                 autoFocus
                 className="input"
@@ -168,7 +178,7 @@ export function SubscriptionForm({
                   onChange={(event) => setAmount(event.target.value)}
                   inputMode="decimal"
                   placeholder="0.00"
-                  className="input pl-7"
+                  className="input input-with-currency"
                 />
               </div>
             </Field>
@@ -239,6 +249,7 @@ export function SubscriptionForm({
               <select
                 value={newCategory ? "__new" : categoryId}
                 onChange={(event) => {
+                  setCategoryTouched(true);
                   if (event.target.value === "__new") {
                     setNewCategory("New category");
                     setCategoryId("");
@@ -256,6 +267,11 @@ export function SubscriptionForm({
                 ))}
                 <option value="__new">+ New category</option>
               </select>
+              {!categoryTouched && !newCategory && (
+                <span className="mt-1.5 block text-[11px] font-semibold text-[#6d866f]">
+                  Suggested automatically from the name or website. You can change it.
+                </span>
+              )}
               {newCategory && (
                 <input
                   value={newCategory}
@@ -301,7 +317,13 @@ export function SubscriptionForm({
             <input
               type="url"
               value={websiteUrl}
-              onChange={(event) => setWebsiteUrl(event.target.value)}
+              onChange={(event) => {
+                const nextUrl = event.target.value;
+                setWebsiteUrl(nextUrl);
+                if (!categoryTouched && !newCategory) {
+                  setCategoryId(suggestCategoryId(name, nextUrl, categories));
+                }
+              }}
               placeholder="https://example.com"
               className="input"
             />

@@ -5,6 +5,7 @@ import {
   getNextChargeDate,
   getOccurrenceInMonth,
   monthlyEquivalent,
+  suggestCategoryId,
 } from "../src/lib/subscriptions";
 
 const base: Subscription = {
@@ -75,5 +76,22 @@ describe("totals", () => {
     expect(summary.estimatedPosted).toBe(0);
     expect(summary.upcoming).toBe(15100);
     expect(summary.averageMonthly).toBe(4100);
+  });
+});
+
+describe("category suggestions", () => {
+  const categories = [
+    { id: "cloud", name: "Cloud Hosting", color: "#123456" },
+    { id: "entertainment", name: "Entertainment", color: "#123456" },
+    { id: "software", name: "Software", color: "#123456" },
+    { id: "other", name: "Other", color: "#123456" },
+  ];
+
+  it("categorizes recognized services and falls back to Other", () => {
+    expect(suggestCategoryId("Netflix", "", categories)).toBe("entertainment");
+    expect(suggestCategoryId("Production", "https://vercel.com", categories)).toBe(
+      "cloud",
+    );
+    expect(suggestCategoryId("Unknown service", "", categories)).toBe("other");
   });
 });

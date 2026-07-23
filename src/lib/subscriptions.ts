@@ -7,7 +7,109 @@ import {
   isSameDay,
   startOfDay,
 } from "date-fns";
-import type { ChargeOccurrence, Subscription } from "@/lib/types";
+import type { Category, ChargeOccurrence, Subscription } from "@/lib/types";
+
+const CATEGORY_RULES = [
+  {
+    categoryNames: ["cloud hosting", "cloud"],
+    keywords: [
+      "aws",
+      "amazon web services",
+      "azure",
+      "cloudflare",
+      "digitalocean",
+      "firebase",
+      "fly.io",
+      "heroku",
+      "netlify",
+      "render.com",
+      "vercel",
+    ],
+  },
+  {
+    categoryNames: ["entertainment", "entertainment streaming", "streaming"],
+    keywords: [
+      "apple music",
+      "crave",
+      "disney",
+      "hbo",
+      "hulu",
+      "netflix",
+      "paramount",
+      "prime video",
+      "spotify",
+      "youtube premium",
+    ],
+  },
+  {
+    categoryNames: ["marketing tools", "marketing"],
+    keywords: [
+      "ahrefs",
+      "buffer",
+      "convertkit",
+      "hootsuite",
+      "hubspot",
+      "mailchimp",
+      "semrush",
+      "typeform",
+    ],
+  },
+  {
+    categoryNames: ["security"],
+    keywords: [
+      "1password",
+      "bitwarden",
+      "dashlane",
+      "lastpass",
+      "nordvpn",
+      "proton",
+    ],
+  },
+  {
+    categoryNames: ["software", "software saas", "saas"],
+    keywords: [
+      "adobe",
+      "canva",
+      "chatgpt",
+      "dropbox",
+      "figma",
+      "github",
+      "google workspace",
+      "microsoft 365",
+      "notion",
+      "openai",
+      "slack",
+      "zoom",
+    ],
+  },
+] as const;
+
+export function suggestCategoryId(
+  name: string,
+  websiteUrl: string,
+  categories: Category[],
+) {
+  const haystack = `${name} ${websiteUrl}`.toLowerCase();
+  const rule = CATEGORY_RULES.find((candidate) =>
+    candidate.keywords.some((keyword) => haystack.includes(keyword)),
+  );
+  const matchingCategory = rule
+    ? categories.find((category) =>
+        rule.categoryNames.some(
+          (categoryName) =>
+            categoryName === category.name.trim().toLowerCase(),
+        ),
+      )
+    : undefined;
+
+  return (
+    matchingCategory?.id ??
+    categories.find((category) => category.name.trim().toLowerCase() === "other")
+      ?.id ??
+    categories[0]?.id ??
+    ""
+  );
+}
 
 function parseDateOnly(value: string) {
   const [year, month, day] = value.split("-").map(Number);

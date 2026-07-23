@@ -1,13 +1,13 @@
 # Subscription Monster
 
-A CAD-first subscription tracker with calendar and list views, scheduled-charge summaries, category/account filters, and Supabase magic-link authentication.
+A CAD-first subscription tracker with calendar and list views, scheduled-charge summaries, automatic category suggestions, category/account filters, and persistent Supabase password sessions with optional magic-link authentication.
 
 ## Local setup
 
 1. Install dependencies with `npm install`.
 2. Copy `.env.example` to `.env.local` and add the public URL and publishable/anonymous key from your Supabase project.
 3. Run `supabase/migrations/001_initial.sql` in the Supabase SQL editor or through the Supabase CLI.
-4. Add `http://localhost:3000/auth/callback` to the Supabase Auth redirect allowlist.
+4. Add `http://localhost:3000/auth/callback` to the Supabase Auth redirect allowlist. Keep the Supabase Email provider enabled for password sign-in, account confirmation, and optional magic links.
 5. Start the app with `npm run dev`.
 
 Without environment values, the app starts in a fully interactive in-memory demo mode. Demo edits reset on refresh.

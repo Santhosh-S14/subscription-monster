@@ -1,17 +1,31 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, CheckCircle2, Loader2, Mail } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  KeyRound,
+  Loader2,
+  LockKeyhole,
+  Mail,
+} from "lucide-react";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/client";
 import { BrandMark } from "@/components/brand-mark";
 import { Button } from "@/components/ui/button";
 
+type AuthMode = "password" | "magic";
+type AuthAction = "sign-in" | "sign-up";
+type ConfirmationKind = "magic" | "signup" | "recovery";
+
 export function LoginForm() {
   const configured = isSupabaseConfigured();
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [mode, setMode] = useState<AuthMode>("password");
+  const [action, setAction] = useState<AuthAction>("sign-in");
   const [loading, setLoading] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [confirmation, setConfirmation] = useState<ConfirmationKind | null>(null);
   const [error, setError] = useState("");
 
   async function handleSubmit(event: React.FormEvent) {
@@ -19,14 +33,66 @@ export function LoginForm() {
     if (!configured) return;
     setLoading(true);
     setError("");
-    const { error: authError } = await createClient().auth.signInWithOtp({
+    const supabase = createClient();
+
+    if (mode === "magic") {
+      const { error: authError } = await supabase.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      });
+      setLoading(false);
+      if (authError) setError(authError.message);
+      else setConfirmation("magic");
+      return;
+    }
+
+    if (action === "sign-up") {
+      const { data, error: authError } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      });
+      setLoading(false);
+      if (authError) setError(authError.message);
+      else if (data.session) window.location.assign("/subscriptions");
+      else setConfirmation("signup");
+      return;
+    }
+
+    const { error: authError } = await supabase.auth.signInWithPassword({
       email,
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      password,
     });
     setLoading(false);
     if (authError) setError(authError.message);
-    else setSent(true);
+    else window.location.assign("/subscriptions");
   }
+
+  async function handlePasswordRecovery() {
+    if (!email) {
+      setError("Enter your email address first.");
+      return;
+    }
+    setLoading(true);
+    setError("");
+    const { error: authError } = await createClient().auth.resetPasswordForEmail(
+      email,
+      {
+        redirectTo: `${window.location.origin}/auth/callback?next=/update-password`,
+      },
+    );
+    setLoading(false);
+    if (authError) setError(authError.message);
+    else setConfirmation("recovery");
+  }
+
+  const title = confirmation
+    ? "Check your inbox"
+    : action === "sign-up"
+      ? "Create your account"
+      : mode === "password"
+        ? "Welcome back"
+        : "Get a one-time sign-in link";
 
   return (
     <main className="grid min-h-screen bg-[#f4f3ee] lg:grid-cols-[1.05fr_0.95fr]">
@@ -62,65 +128,166 @@ export function LoginForm() {
             Welcome to Subscription Monster
           </p>
           <h2 className="mt-3 text-3xl font-black tracking-[-0.05em] text-[#17231d] sm:text-4xl">
-            {sent ? "Check your inbox" : "Sign in without a password"}
+            {title}
           </h2>
           <p className="mt-3 text-sm font-medium leading-6 text-[#747b75]">
-            {sent
+            {confirmation === "magic"
               ? `We sent a secure sign-in link to ${email}.`
-              : "Enter your email and we’ll send you a secure magic link."}
+              : confirmation === "recovery"
+                ? `We sent a password setup link to ${email}.`
+              : confirmation === "signup"
+                ? `Confirm ${email} to finish creating your account.`
+                : action === "sign-up"
+                  ? "Create one account, then stay signed in on this device."
+                  : mode === "password"
+                    ? "Use your email and password. Your session stays active between visits."
+                    : "Use a magic link when you do not want to enter your password."}
           </p>
 
-          {sent ? (
+          {confirmation ? (
             <div className="mt-8 rounded-2xl border border-[#cfe3b2] bg-[#f1f9e6] p-5">
               <CheckCircle2 className="size-8 text-[#5c8b3d]" />
               <p className="mt-3 text-sm font-bold text-[#3d5734]">
-                The link expires soon. You can close this tab after opening it.
+                {confirmation === "magic"
+                  ? "Open the link to sign in. You will remain signed in on this device until you sign out."
+                  : confirmation === "recovery"
+                    ? "Open the link once to choose a password. Future sign-ins will use that password instead of a magic link."
+                  : "Open the confirmation email once, then return here and sign in with your password."}
               </p>
               <button
                 type="button"
-                onClick={() => setSent(false)}
+                onClick={() => setConfirmation(null)}
                 className="mt-4 text-xs font-extrabold text-[#4e7438] underline underline-offset-4"
               >
-                Use a different email
+                Back to sign in
               </button>
             </div>
           ) : configured ? (
-            <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-              <label className="block">
-                <span className="mb-2 block text-xs font-bold text-[#56615a]">
-                  Email address
-                </span>
-                <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[#929993]" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    placeholder="you@example.com"
-                    className="input h-12 pl-11"
-                  />
+            <>
+              {action === "sign-in" && (
+                <div className="mt-7 grid grid-cols-2 rounded-xl border border-[#deddd5] bg-[#ebeae4] p-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("password");
+                      setError("");
+                    }}
+                    className={`flex h-9 items-center justify-center gap-2 rounded-lg text-xs font-extrabold transition ${
+                      mode === "password"
+                        ? "bg-white text-[#18392c] shadow-sm"
+                        : "text-[#777f79]"
+                    }`}
+                  >
+                    <KeyRound className="size-3.5" /> Password
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("magic");
+                      setError("");
+                    }}
+                    className={`flex h-9 items-center justify-center gap-2 rounded-lg text-xs font-extrabold transition ${
+                      mode === "magic"
+                        ? "bg-white text-[#18392c] shadow-sm"
+                        : "text-[#777f79]"
+                    }`}
+                  >
+                    <Mail className="size-3.5" /> Magic link
+                  </button>
                 </div>
-              </label>
-              {error && (
-                <p className="rounded-xl bg-[#fff0ed] px-4 py-3 text-sm font-semibold text-[#a84436]">
-                  {error}
-                </p>
               )}
-              <Button type="submit" className="h-12 w-full" disabled={loading}>
-                {loading ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <ArrowRight className="size-4" />
+
+              <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+                <label className="block">
+                  <span className="mb-2 block text-xs font-bold text-[#56615a]">
+                    Email address
+                  </span>
+                  <div className="relative">
+                    <Mail className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[#929993]" />
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      placeholder="you@example.com"
+                      className="input input-with-icon h-12"
+                    />
+                  </div>
+                </label>
+
+                {(mode === "password" || action === "sign-up") && (
+                  <label className="block">
+                    <span className="mb-2 block text-xs font-bold text-[#56615a]">
+                      Password
+                    </span>
+                    <div className="relative">
+                      <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[#929993]" />
+                      <input
+                        type="password"
+                        required
+                        minLength={8}
+                        autoComplete={action === "sign-up" ? "new-password" : "current-password"}
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                        placeholder={action === "sign-up" ? "At least 8 characters" : "Your password"}
+                        className="input input-with-icon h-12"
+                      />
+                    </div>
+                  </label>
                 )}
-                Send magic link
-              </Button>
-            </form>
+
+                {mode === "password" && action === "sign-in" && (
+                  <div className="-mt-1 text-right">
+                    <button
+                      type="button"
+                      onClick={handlePasswordRecovery}
+                      disabled={loading}
+                      className="text-xs font-extrabold text-[#416c55] underline underline-offset-4 disabled:opacity-50"
+                    >
+                      Forgot or need a password?
+                    </button>
+                  </div>
+                )}
+
+                {error && (
+                  <p className="rounded-xl bg-[#fff0ed] px-4 py-3 text-sm font-semibold text-[#a84436]">
+                    {error}
+                  </p>
+                )}
+                <Button type="submit" className="h-12 w-full" disabled={loading}>
+                  {loading ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <ArrowRight className="size-4" />
+                  )}
+                  {action === "sign-up"
+                    ? "Create account"
+                    : mode === "magic"
+                      ? "Send magic link"
+                      : "Sign in"}
+                </Button>
+              </form>
+
+              <p className="mt-5 text-center text-xs font-semibold text-[#7b827c]">
+                {action === "sign-in" ? "New to Subscription Monster?" : "Already have an account?"}{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAction((current) => (current === "sign-in" ? "sign-up" : "sign-in"));
+                    setMode("password");
+                    setError("");
+                  }}
+                  className="font-extrabold text-[#315f49] underline underline-offset-4"
+                >
+                  {action === "sign-in" ? "Create an account" : "Sign in"}
+                </button>
+              </p>
+            </>
           ) : (
             <div className="mt-8 rounded-2xl border border-[#e1dfd6] bg-white p-5 shadow-[0_16px_40px_rgba(32,43,37,0.06)]">
               <p className="text-sm font-bold text-[#344039]">Supabase setup is still needed.</p>
               <p className="mt-2 text-sm leading-6 text-[#737b75]">
-                Add the two public project values shown in <code>.env.example</code>, then restart the app to enable magic-link login and cloud sync.
+                Add the two public project values shown in <code>.env.example</code>, then restart the app to enable account login and cloud sync.
               </p>
               <a
                 href="/subscriptions"
@@ -132,7 +299,7 @@ export function LoginForm() {
           )}
 
           <p className="mt-8 text-center text-[11px] font-semibold leading-5 text-[#979c97]">
-            Magic-link authentication by Supabase. No password to remember, and your data stays scoped to your account.
+            Secure authentication by Supabase. Password sessions persist on this device; magic links remain available as a fallback.
           </p>
         </div>
       </section>

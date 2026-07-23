@@ -64,6 +64,14 @@ select {
   box-shadow: 0 0 0 3px rgba(77, 122, 93, 0.12);
 }
 
+.input.input-with-icon {
+  padding-left: 44px;
+}
+
+.input.input-with-currency {
+  padding-left: 28px;
+}
+
 ::selection {
   background: #ccefa0;
   color: #18392c;

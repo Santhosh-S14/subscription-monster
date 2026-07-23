@@ -30,7 +30,10 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
 
-  if (!user && path.startsWith("/subscriptions")) {
+  if (
+    !user &&
+    (path.startsWith("/subscriptions") || path.startsWith("/update-password"))
+  ) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   if (user && path === "/login") {

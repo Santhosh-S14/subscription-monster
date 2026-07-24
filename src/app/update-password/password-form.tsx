@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowRight, Loader2, LockKeyhole } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { BrandMark } from "@/components/brand-mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 
 export function PasswordForm() {
@@ -32,17 +33,20 @@ export function PasswordForm() {
   }
 
   return (
-    <main className="grid min-h-screen place-items-center bg-[#f4f3ee] p-6">
+    <main className="grid min-h-screen place-items-center bg-[var(--app-bg)] p-6 text-[var(--app-ink)]">
       <div className="w-full max-w-md">
-        <BrandMark />
-        <div className="mt-8 rounded-3xl border border-[#deddd5] bg-white p-6 shadow-[0_20px_60px_rgba(32,43,37,0.08)] sm:p-8">
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#829083]">
+        <div className="flex items-center justify-between gap-5">
+          <BrandMark />
+          <ThemeToggle />
+        </div>
+        <div className="mt-8 rounded-3xl border border-[var(--app-border)] bg-[var(--app-surface)] p-6 shadow-[0_20px_60px_color-mix(in_srgb,var(--app-ink)_8%,transparent)] sm:p-8">
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[var(--app-muted)]">
             Account security
           </p>
-          <h1 className="mt-2 text-3xl font-black tracking-[-0.05em] text-[#17231d]">
+          <h1 className="mt-2 text-3xl font-black tracking-[-0.05em] text-[var(--app-ink)]">
             Choose your password
           </h1>
-          <p className="mt-3 text-sm font-medium leading-6 text-[#747b75]">
+          <p className="mt-3 text-sm font-medium leading-6 text-[var(--app-muted)]">
             You only need to do this once. Your session will remain active on this device.
           </p>
 
@@ -60,7 +64,7 @@ export function PasswordForm() {
               autoComplete="new-password"
             />
             {error && (
-              <p className="rounded-xl bg-[#fff0ed] px-4 py-3 text-sm font-semibold text-[#a84436]">
+              <p className="rounded-xl bg-[var(--app-danger-bg)] px-4 py-3 text-sm font-semibold text-[var(--app-danger-ink)]">
                 {error}
               </p>
             )}
@@ -92,9 +96,9 @@ function PasswordField({
 }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-xs font-bold text-[#56615a]">{label}</span>
+      <span className="mb-2 block text-xs font-bold text-[var(--app-ink-soft)]">{label}</span>
       <div className="relative">
-        <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[#929993]" />
+        <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[var(--app-muted)]" />
         <input
           type="password"
           required

@@ -1,18 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   KeyRound,
   Loader2,
   LockKeyhole,
   Mail,
+  ShieldCheck,
 } from "lucide-react";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/client";
 import { BrandMark } from "@/components/brand-mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import styles from "./login.module.css";
 
 type AuthMode = "password" | "magic";
 type AuthAction = "sign-in" | "sign-up";
@@ -91,94 +96,104 @@ export function LoginForm() {
     : action === "sign-up"
       ? "Create your account"
       : mode === "password"
-        ? "Welcome back"
-        : "Get a one-time sign-in link";
+        ? "Sign in to your calendar"
+        : "Email yourself a sign-in link";
 
   return (
-    <main className="grid min-h-screen bg-[#f4f3ee] lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="flex min-h-[44vh] flex-col justify-between overflow-hidden bg-[#18392c] p-7 text-white sm:p-10 lg:min-h-screen lg:p-14">
-        <BrandMark inverse />
-        <div className="relative z-10 my-14 max-w-xl lg:my-0">
-          <span className="inline-flex rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.15em] text-[#d8f7aa]">
-            Your budget&apos;s new best friend
+    <main className={styles.shell}>
+      <section className={styles.visual}>
+        <div className={styles.visualGrain} aria-hidden="true" />
+        <Link href="/" className={styles.brandLink} aria-label="Subscription Monster home">
+          <BrandMark inverse />
+        </Link>
+
+        <div className={styles.visualCopy}>
+          <p>Your month is waiting.</p>
+          <h1>Pick up where your charges left off.</h1>
+          <span>
+            One private calendar for every recurring payment—nothing else to
+            connect.
           </span>
-          <h1 className="mt-6 text-5xl font-black leading-[0.98] tracking-[-0.065em] sm:text-6xl lg:text-7xl">
-            Recurring charges,
-            <span className="block text-[#b9e86f]">finally tamed.</span>
-          </h1>
-          <p className="mt-6 max-w-lg text-base font-medium leading-7 text-white/65 sm:text-lg">
-            Keep every subscription, renewal, and monthly total in one calm place—without connecting a bank account.
-          </p>
         </div>
-        <div className="hidden grid-cols-3 gap-3 lg:grid">
-          {["Calendar clarity", "CAD by default", "Private by design"].map(
-            (item, index) => (
-              <div key={item} className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                <p className="text-xs font-black text-[#b9e86f]">0{index + 1}</p>
-                <p className="mt-2 text-sm font-bold text-white/80">{item}</p>
-              </div>
-            ),
-          )}
+
+        <div className={styles.quietOrbit} aria-hidden="true">
+          <div className={`${styles.authSlip} ${styles.authSlipOne}`}>
+            <i>N</i>
+            <span><b>Netflix</b><small>Jul 08</small></span>
+            <strong>$22.99</strong>
+          </div>
+          <div className={`${styles.authSlip} ${styles.authSlipTwo}`}>
+            <i>A</i>
+            <span><b>Adobe CC</b><small>Jul 17</small></span>
+            <strong>$29.99</strong>
+          </div>
+          <div className={styles.authTotal}>
+            <small>July</small>
+            <b>$147</b>
+            <span>8 subscriptions</span>
+          </div>
+        </div>
+
+        <div className={styles.privacyNote}>
+          <ShieldCheck aria-hidden="true" />
+          <span><b>Private by design</b>No bank connection required</span>
         </div>
       </section>
 
-      <section className="flex items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-md">
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#829083]">
-            Welcome to Subscription Monster
-          </p>
-          <h2 className="mt-3 text-3xl font-black tracking-[-0.05em] text-[#17231d] sm:text-4xl">
-            {title}
-          </h2>
-          <p className="mt-3 text-sm font-medium leading-6 text-[#747b75]">
-            {confirmation === "magic"
-              ? `We sent a secure sign-in link to ${email}.`
-              : confirmation === "recovery"
-                ? `We sent a password setup link to ${email}.`
-              : confirmation === "signup"
-                ? `Confirm ${email} to finish creating your account.`
-                : action === "sign-up"
-                  ? "Create one account, then stay signed in on this device."
-                  : mode === "password"
-                    ? "Use your email and password. Your session stays active between visits."
-                    : "Use a magic link when you do not want to enter your password."}
-          </p>
+      <section className={styles.formPanel}>
+        <div className={styles.formWrap}>
+          <div className={styles.formTop}>
+            <Link href="/" className={styles.backLink}>
+              <ArrowLeft aria-hidden="true" /> Back home
+            </Link>
+            <ThemeToggle />
+          </div>
+
+          <div className={styles.formHeading}>
+            <p>Subscription Monster</p>
+            <h2>{title}</h2>
+            <span>
+              {confirmation === "magic"
+                ? `A secure sign-in link is on its way to ${email}.`
+                : confirmation === "recovery"
+                  ? `A password setup link is on its way to ${email}.`
+                  : confirmation === "signup"
+                    ? `Confirm ${email} to finish creating your account.`
+                    : action === "sign-up"
+                      ? "Set up your private subscription calendar."
+                      : mode === "password"
+                        ? "Use the details you chose when you created your account."
+                        : "Use a one-time link if you would rather skip your password."}
+            </span>
+          </div>
 
           {confirmation ? (
-            <div className="mt-8 rounded-2xl border border-[#cfe3b2] bg-[#f1f9e6] p-5">
-              <CheckCircle2 className="size-8 text-[#5c8b3d]" />
-              <p className="mt-3 text-sm font-bold text-[#3d5734]">
+            <div className={styles.confirmation}>
+              <CheckCircle2 aria-hidden="true" />
+              <p>
                 {confirmation === "magic"
-                  ? "Open the link to sign in. You will remain signed in on this device until you sign out."
+                  ? "Open the link to sign in. You will stay signed in on this device until you sign out."
                   : confirmation === "recovery"
-                    ? "Open the link once to choose a password. Future sign-ins will use that password instead of a magic link."
-                  : "Open the confirmation email once, then return here and sign in with your password."}
+                    ? "Open the link once to choose a password for future visits."
+                    : "Open the confirmation email once, then return here and sign in."}
               </p>
-              <button
-                type="button"
-                onClick={() => setConfirmation(null)}
-                className="mt-4 text-xs font-extrabold text-[#4e7438] underline underline-offset-4"
-              >
+              <button type="button" onClick={() => setConfirmation(null)}>
                 Back to sign in
               </button>
             </div>
           ) : configured ? (
             <>
               {action === "sign-in" && (
-                <div className="mt-7 grid grid-cols-2 rounded-xl border border-[#deddd5] bg-[#ebeae4] p-1">
+                <div className={styles.modeSwitch} aria-label="Sign-in method">
                   <button
                     type="button"
                     onClick={() => {
                       setMode("password");
                       setError("");
                     }}
-                    className={`flex h-9 items-center justify-center gap-2 rounded-lg text-xs font-extrabold transition ${
-                      mode === "password"
-                        ? "bg-white text-[#18392c] shadow-sm"
-                        : "text-[#777f79]"
-                    }`}
+                    className={mode === "password" ? styles.modeActive : undefined}
                   >
-                    <KeyRound className="size-3.5" /> Password
+                    <KeyRound aria-hidden="true" /> Password
                   </button>
                   <button
                     type="button"
@@ -186,75 +201,66 @@ export function LoginForm() {
                       setMode("magic");
                       setError("");
                     }}
-                    className={`flex h-9 items-center justify-center gap-2 rounded-lg text-xs font-extrabold transition ${
-                      mode === "magic"
-                        ? "bg-white text-[#18392c] shadow-sm"
-                        : "text-[#777f79]"
-                    }`}
+                    className={mode === "magic" ? styles.modeActive : undefined}
                   >
-                    <Mail className="size-3.5" /> Magic link
+                    <Mail aria-hidden="true" /> Magic link
                   </button>
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-                <label className="block">
-                  <span className="mb-2 block text-xs font-bold text-[#56615a]">
-                    Email address
-                  </span>
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[#929993]" />
+              <form onSubmit={handleSubmit} className={styles.form}>
+                <label>
+                  <span>Email address</span>
+                  <div className={styles.inputWrap}>
+                    <Mail aria-hidden="true" />
                     <input
                       type="email"
                       required
                       value={email}
                       onChange={(event) => setEmail(event.target.value)}
                       placeholder="you@example.com"
-                      className="input input-with-icon h-12"
+                      className="input input-with-icon"
                     />
                   </div>
                 </label>
 
                 {(mode === "password" || action === "sign-up") && (
-                  <label className="block">
-                    <span className="mb-2 block text-xs font-bold text-[#56615a]">
-                      Password
-                    </span>
-                    <div className="relative">
-                      <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[#929993]" />
+                  <label>
+                    <span>Password</span>
+                    <div className={styles.inputWrap}>
+                      <LockKeyhole aria-hidden="true" />
                       <input
                         type="password"
                         required
                         minLength={8}
-                        autoComplete={action === "sign-up" ? "new-password" : "current-password"}
+                        autoComplete={
+                          action === "sign-up" ? "new-password" : "current-password"
+                        }
                         value={password}
                         onChange={(event) => setPassword(event.target.value)}
-                        placeholder={action === "sign-up" ? "At least 8 characters" : "Your password"}
-                        className="input input-with-icon h-12"
+                        placeholder={
+                          action === "sign-up" ? "At least 8 characters" : "Your password"
+                        }
+                        className="input input-with-icon"
                       />
                     </div>
                   </label>
                 )}
 
                 {mode === "password" && action === "sign-in" && (
-                  <div className="-mt-1 text-right">
-                    <button
-                      type="button"
-                      onClick={handlePasswordRecovery}
-                      disabled={loading}
-                      className="text-xs font-extrabold text-[#416c55] underline underline-offset-4 disabled:opacity-50"
-                    >
-                      Forgot or need a password?
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={handlePasswordRecovery}
+                    disabled={loading}
+                    className={styles.forgot}
+                  >
+                    Forgot or need a password?
+                  </button>
                 )}
 
-                {error && (
-                  <p className="rounded-xl bg-[#fff0ed] px-4 py-3 text-sm font-semibold text-[#a84436]">
-                    {error}
-                  </p>
-                )}
-                <Button type="submit" className="h-12 w-full" disabled={loading}>
+                {error && <p className={styles.error}>{error}</p>}
+
+                <Button type="submit" className={styles.submit} disabled={loading}>
                   {loading ? (
                     <Loader2 className="size-4 animate-spin" />
                   ) : (
@@ -268,38 +274,40 @@ export function LoginForm() {
                 </Button>
               </form>
 
-              <p className="mt-5 text-center text-xs font-semibold text-[#7b827c]">
-                {action === "sign-in" ? "New to Subscription Monster?" : "Already have an account?"}{" "}
+              <p className={styles.accountSwitch}>
+                {action === "sign-in"
+                  ? "New to Subscription Monster?"
+                  : "Already have an account?"}{" "}
                 <button
                   type="button"
                   onClick={() => {
-                    setAction((current) => (current === "sign-in" ? "sign-up" : "sign-in"));
+                    setAction((current) =>
+                      current === "sign-in" ? "sign-up" : "sign-in",
+                    );
                     setMode("password");
                     setError("");
                   }}
-                  className="font-extrabold text-[#315f49] underline underline-offset-4"
                 >
                   {action === "sign-in" ? "Create an account" : "Sign in"}
                 </button>
               </p>
             </>
           ) : (
-            <div className="mt-8 rounded-2xl border border-[#e1dfd6] bg-white p-5 shadow-[0_16px_40px_rgba(32,43,37,0.06)]">
-              <p className="text-sm font-bold text-[#344039]">Supabase setup is still needed.</p>
-              <p className="mt-2 text-sm leading-6 text-[#737b75]">
-                Add the two public project values shown in <code>.env.example</code>, then restart the app to enable account login and cloud sync.
-              </p>
-              <a
-                href="/subscriptions"
-                className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#18392c] px-4 text-sm font-bold text-white"
-              >
-                Explore the working demo <ArrowRight className="size-4" />
-              </a>
+            <div className={styles.demoCard}>
+              <p>Supabase setup is still needed.</p>
+              <span>
+                Add the two public project values shown in <code>.env.example</code>,
+                then restart the app to enable login and cloud sync.
+              </span>
+              <Link href="/subscriptions">
+                Explore the working demo <ArrowRight aria-hidden="true" />
+              </Link>
             </div>
           )}
 
-          <p className="mt-8 text-center text-[11px] font-semibold leading-5 text-[#979c97]">
-            Secure authentication by Supabase. Password sessions persist on this device; magic links remain available as a fallback.
+          <p className={styles.securityLine}>
+            Secure authentication by Supabase. Password sessions persist on
+            this device; magic links remain available as a fallback.
           </p>
         </div>
       </section>

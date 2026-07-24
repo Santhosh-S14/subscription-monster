@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { addMonths, startOfMonth } from "date-fns";
 import {
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
   LogOut,
@@ -25,6 +26,8 @@ import { CalendarView } from "@/components/calendar-view";
 import { ListView } from "@/components/list-view";
 import { SidebarSummary } from "@/components/sidebar-summary";
 import { SubscriptionForm } from "@/components/subscription-form";
+import { ThemeToggle } from "@/components/theme-toggle";
+import styles from "@/components/subscription-dashboard.module.css";
 
 const categoryColors = ["#8B9BFF", "#73C7A2", "#FF9C92", "#F2C66D", "#C99BEA"];
 
@@ -247,26 +250,27 @@ export function SubscriptionDashboard({
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f3ee] text-[#18221d]">
-      <header className="border-b border-[#ddddd5] bg-[#f8f7f3]/90 backdrop-blur">
+    <div className={styles.shell}>
+      <header className={styles.header}>
         <div className="mx-auto flex max-w-[1540px] items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-          <BrandMark compact />
+          <BrandMark compact inverse />
           <div className="flex items-center gap-2 sm:gap-3">
             {demoMode && (
-              <span className="hidden items-center gap-1.5 rounded-full bg-[#e8f6d4] px-3 py-1.5 text-[11px] font-extrabold text-[#466b34] sm:flex">
+              <span className={styles.demoBadge}>
                 <Sparkles className="size-3" /> Demo mode
               </span>
             )}
+            <ThemeToggle inverse />
             <div className="hidden text-right md:block">
-              <p className="max-w-44 truncate text-xs font-bold text-[#465149]">
+              <p className="max-w-44 truncate text-xs font-bold text-white/85">
                 {userEmail ?? "Explore the demo"}
               </p>
-              <p className="text-[10px] font-semibold text-[#999e99]">CAD · en-CA</p>
+              <p className="text-[10px] font-semibold text-white/45">CAD · en-CA</p>
             </div>
             <button
               type="button"
               onClick={signOut}
-              className="grid size-10 place-items-center rounded-xl border border-[#deddd5] bg-white text-[#747b75] hover:text-[#18392c]"
+              className={styles.signOut}
               aria-label="Sign out"
             >
               <LogOut className="size-4" />
@@ -275,11 +279,12 @@ export function SubscriptionDashboard({
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1540px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <main className="mx-auto max-w-[1540px] px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
         {demoMode && (
-          <div className="mb-5 flex flex-col gap-2 rounded-2xl border border-[#d6e9ba] bg-[#f3fae9] px-4 py-3 text-sm text-[#49633f] sm:flex-row sm:items-center sm:justify-between">
+          <div className={styles.demoBanner}>
             <p>
-              <strong>Everything works locally.</strong> Add Supabase credentials to enable login and cloud sync.
+              <strong>This is your working local calendar.</strong> Add Supabase
+              credentials when you are ready for login and cloud sync.
             </p>
             <a href="/login" className="shrink-0 font-extrabold underline underline-offset-4">
               Connect Supabase
@@ -289,19 +294,19 @@ export function SubscriptionDashboard({
 
         <div className="mb-6 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div>
-            <p className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#8c928d]">
-              Recurring expenses
+            <p className={styles.kicker}>
+              Your recurring calendar
             </p>
-            <h1 className="text-3xl font-black tracking-[-0.055em] text-[#17231d] sm:text-4xl">
-              Your subscriptions
+            <h1 className={styles.title}>
+              Subscriptions
             </h1>
-            <p className="mt-2 max-w-xl text-sm font-medium text-[#747b75]">
-              See what has landed, what is next, and where your monthly budget goes.
+            <p className="mt-2 max-w-xl text-sm font-medium leading-6 text-[var(--app-muted)]">
+              What has landed, what is next, and what the month costs.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <ViewToggle value={view} onChange={setView} />
-            <Button onClick={openCreate}>
+            <Button onClick={openCreate} className={styles.addButton}>
               <Plus className="size-4" /> Add subscription
             </Button>
           </div>
@@ -309,11 +314,11 @@ export function SubscriptionDashboard({
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_310px]">
           <section className="min-w-0">
-            <div className="mb-4 flex items-center justify-between rounded-2xl border border-[#deddd5] bg-white px-3 py-2.5 shadow-[0_12px_30px_rgba(39,47,42,0.04)] sm:px-4">
+            <div className={styles.monthNav}>
               <button
                 type="button"
                 onClick={() => setMonth((value) => addMonths(value, -1))}
-                className="grid size-9 place-items-center rounded-xl text-[#747b75] hover:bg-[#f1f1eb] hover:text-[#18392c]"
+                className={styles.monthArrow}
                 aria-label="Previous month"
               >
                 <ChevronLeft className="size-5" />
@@ -321,15 +326,16 @@ export function SubscriptionDashboard({
               <button
                 type="button"
                 onClick={() => setMonth(startOfMonth(new Date()))}
-                className="rounded-lg px-3 py-1 text-base font-black tracking-[-0.03em] text-[#27312c] hover:bg-[#f5f4ef]"
+                className={styles.monthTitle}
                 title="Return to current month"
               >
+                <span>Billing calendar</span>
                 {formatMonth(month)}
               </button>
               <button
                 type="button"
                 onClick={() => setMonth((value) => addMonths(value, 1))}
-                className="grid size-9 place-items-center rounded-xl text-[#747b75] hover:bg-[#f1f1eb] hover:text-[#18392c]"
+                className={styles.monthArrow}
                 aria-label="Next month"
               >
                 <ChevronRight className="size-5" />
@@ -337,14 +343,15 @@ export function SubscriptionDashboard({
             </div>
 
             {filteredSubscriptions.length === 0 ? (
-              <div className="grid min-h-[420px] place-items-center rounded-2xl border border-dashed border-[#cacbc4] bg-[#faf9f5] p-8 text-center">
+              <div className={styles.emptyState}>
                 <div>
-                  <div className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-[#e8f6d4] text-2xl">
-                    👾
+                  <div className={styles.emptyIcon}>
+                    <CalendarDays className="size-6" />
                   </div>
-                  <h2 className="text-xl font-black tracking-tight">No charges in sight</h2>
-                  <p className="mx-auto mt-2 max-w-sm text-sm text-[#7e847f]">
-                    Reset your filters or add a subscription to give this monster something useful to track.
+                  <h2 className={styles.emptyTitle}>Your calendar is clear</h2>
+                  <p className="mx-auto mt-2 max-w-sm text-sm text-[var(--app-muted)]">
+                    Reset your filters, or add the first recurring charge you
+                    want to keep an eye on.
                   </p>
                   <Button className="mt-5" onClick={openCreate}>
                     <Plus className="size-4" /> Add subscription

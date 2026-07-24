@@ -15,14 +15,14 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d3a2c]/30 disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--app-accent)_55%,transparent)] disabled:pointer-events-none disabled:opacity-50",
         variant === "primary" &&
-          "bg-[#18392c] text-white shadow-[0_8px_20px_rgba(24,57,44,0.16)] hover:bg-[#102b20]",
+          "bg-[var(--app-brand)] text-white shadow-[0_8px_20px_color-mix(in_srgb,var(--app-brand)_28%,transparent)] hover:bg-[var(--app-brand-deep)]",
         variant === "secondary" &&
-          "border border-[#deddd5] bg-white text-[#1e2823] hover:bg-[#f5f4ef]",
-        variant === "ghost" && "text-[#667068] hover:bg-[#eeeee8]",
+          "border border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-ink)] hover:bg-[var(--app-hover)]",
+        variant === "ghost" && "text-[var(--app-muted)] hover:bg-[var(--app-hover)]",
         variant === "danger" &&
-          "bg-[#fff0ed] text-[#b74232] hover:bg-[#ffe2dc]",
+          "bg-[var(--app-danger-bg)] text-[var(--app-danger-ink)] hover:brightness-95",
         size === "sm" && "h-9 px-3 text-sm",
         size === "md" && "h-11 px-4 text-sm",
         size === "icon" && "size-10 p-0",

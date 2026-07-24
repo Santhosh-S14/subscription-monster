@@ -4,10 +4,12 @@ import { formatCad } from "@/lib/format";
 export function SubscriptionPill({
   subscription,
   category,
+  status,
   onClick,
 }: {
   subscription: Subscription;
   category?: Category;
+  status: "posted" | "upcoming";
   onClick: () => void;
 }) {
   const color = category?.color ?? "#9EA7A0";
@@ -16,7 +18,9 @@ export function SubscriptionPill({
     <button
       type="button"
       onClick={onClick}
-      className="group flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition hover:-translate-y-0.5 hover:shadow-sm"
+      className={`group flex w-full items-center gap-2 rounded-[13px_13px_13px_5px] border px-2 py-1.5 text-left transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_5px_12px_rgba(31,48,40,0.1)] ${
+        status === "posted" ? "opacity-80" : "opacity-100"
+      }`}
       style={{ backgroundColor: `${color}1f`, borderColor: `${color}55` }}
       title={`Edit ${subscription.name}`}
     >
@@ -34,10 +38,15 @@ export function SubscriptionPill({
       >
         {!subscription.icon_url && subscription.name.slice(0, 1).toUpperCase()}
       </span>
-      <span className="min-w-0 flex-1 truncate text-xs font-bold text-[#26312b]">
+      <span className="min-w-0 flex-1 truncate text-xs font-bold text-[var(--app-ink)]">
         {subscription.name}
       </span>
-      <span className="text-[11px] font-bold text-[#59625d]">
+      <span className="flex items-center gap-1.5 text-[10px] font-extrabold text-[var(--app-muted)]">
+        <i
+          className={`size-1.5 rounded-full ${
+            status === "upcoming" ? "bg-[var(--app-upcoming-ink)]" : "bg-[var(--app-success-ink)]"
+          }`}
+        />
         {formatCad(subscription.amount_cents)}
       </span>
     </button>

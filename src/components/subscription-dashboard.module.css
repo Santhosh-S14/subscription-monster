@@ -1,0 +1,214 @@
+.shell {
+  min-height: 100vh;
+  background:
+    linear-gradient(color-mix(in srgb, var(--app-ink) 3%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--app-ink) 3%, transparent) 1px, transparent 1px),
+    var(--app-bg);
+  background-size: 42px 42px;
+  color: var(--app-ink);
+  font-family: "Aptos", "Trebuchet MS", sans-serif;
+}
+
+.header {
+  position: relative;
+  z-index: 20;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background:
+    radial-gradient(circle at 74% -50%, rgba(196, 243, 106, 0.15), transparent 36%),
+    #143f32;
+  box-shadow: 0 8px 30px rgba(17, 49, 39, 0.09);
+}
+
+.demoBadge {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(196, 243, 106, 0.2);
+  border-radius: 999px;
+  background: rgba(196, 243, 106, 0.11);
+  padding: 6px 11px;
+  color: #d9f8a3;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.signOut {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.65);
+  transition: background 180ms ease, color 180ms ease;
+}
+
+.signOut:hover {
+  background: rgba(255, 255, 255, 0.13);
+  color: #c4f36a;
+}
+
+.demoBanner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 24px;
+  border: 1px solid var(--app-success-border);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--app-success-bg) 88%, transparent);
+  padding: 12px 15px;
+  color: var(--app-success-ink);
+  font-size: 12px;
+  backdrop-filter: blur(10px);
+}
+
+.demoBanner p {
+  margin: 0;
+}
+
+.demoBanner a {
+  color: var(--app-link);
+}
+
+.kicker {
+  margin: 0 0 4px;
+  color: var(--app-muted);
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  font-family: "Bodoni 72", "Bodoni MT", "Book Antiqua", Georgia, serif;
+  font-size: clamp(42px, 5vw, 57px);
+  font-weight: 600;
+  letter-spacing: -0.06em;
+  line-height: 0.94;
+}
+
+.addButton {
+  border-radius: 13px;
+  background: var(--app-brand);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--app-muted) 42%, transparent);
+}
+
+.addButton:hover {
+  background: var(--app-brand-deep);
+}
+
+.monthNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  border: 1px solid var(--app-border);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--app-surface) 90%, transparent);
+  padding: 7px 10px;
+  box-shadow: 0 10px 25px color-mix(in srgb, var(--app-ink) 5%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.monthArrow {
+  display: grid;
+  width: 37px;
+  height: 37px;
+  place-items: center;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--app-muted);
+  transition: background 180ms ease, color 180ms ease;
+}
+
+.monthArrow:hover {
+  background: var(--app-hover);
+  color: var(--app-ink);
+}
+
+.monthTitle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  padding: 3px 12px;
+  color: var(--app-ink);
+  font-family: "Bodoni 72", "Bodoni MT", Georgia, serif;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+.monthTitle span {
+  margin-bottom: 1px;
+  color: var(--app-muted);
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.monthTitle:hover {
+  background: var(--app-hover);
+}
+
+.emptyState {
+  display: grid;
+  min-height: 420px;
+  place-items: center;
+  border: 1px dashed var(--app-border);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(196, 243, 106, 0.16), transparent 25%),
+    color-mix(in srgb, var(--app-surface) 72%, transparent);
+  padding: 32px;
+  text-align: center;
+}
+
+.emptyIcon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 17px;
+  place-items: center;
+  transform: rotate(-5deg);
+  border-radius: 19px;
+  background: #c4f36a;
+  color: #143f32;
+  box-shadow: 6px 6px 0 #143f32;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-family: "Bodoni 72", "Bodoni MT", Georgia, serif;
+  font-size: 29px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+.shell :focus-visible {
+  outline: 3px solid #ff9f7a;
+  outline-offset: 3px;
+}
+
+@media (min-width: 640px) {
+  .demoBadge {
+    display: flex;
+  }
+
+  .demoBanner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}

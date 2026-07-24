@@ -12,7 +12,7 @@ export function ViewToggle({
 }) {
   return (
     <div
-      className="flex rounded-xl border border-[#deddd5] bg-[#f4f3ee] p-1"
+      className="flex rounded-[13px] border border-[var(--app-border)] bg-[var(--app-surface-soft)] p-1"
       aria-label="Choose dashboard view"
     >
       {([
@@ -25,10 +25,10 @@ export function ViewToggle({
           onClick={() => onChange(mode)}
           aria-pressed={value === mode}
           className={cn(
-            "flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition",
+            "flex h-9 items-center gap-2 rounded-[9px] px-3 text-sm font-semibold transition",
             value === mode
-              ? "bg-white text-[#18221d] shadow-sm"
-              : "text-[#7c827d] hover:text-[#18221d]",
+              ? "bg-[var(--app-surface)] text-[var(--app-ink)] shadow-sm"
+              : "text-[var(--app-muted)] hover:text-[var(--app-ink)]",
           )}
         >
           <Icon className="size-4" />

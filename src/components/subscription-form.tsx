@@ -123,23 +123,23 @@ export function SubscriptionForm({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#13231b]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-5"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0b2d23]/55 p-0 backdrop-blur-[3px] sm:items-center sm:p-5"
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="subscription-form-title"
-        className="max-h-[94vh] w-full overflow-y-auto rounded-t-3xl bg-[#fbfaf7] shadow-2xl sm:max-w-2xl sm:rounded-3xl"
+        className="max-h-[94vh] w-full overflow-y-auto rounded-t-[28px] bg-[var(--app-bg)] text-[var(--app-ink)] shadow-2xl sm:max-w-2xl sm:rounded-[28px]"
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#e3e1da] bg-[#fbfaf7]/95 px-6 py-5 backdrop-blur">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--app-border)] bg-[color-mix(in_srgb,var(--app-bg)_95%,transparent)] px-6 py-5 backdrop-blur">
           <div>
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#8b928d]">
+            <p className="font-mono text-[9px] font-extrabold uppercase tracking-[0.15em] text-[var(--app-subtle)]">
               {subscription ? "Update recurring charge" : "Track something new"}
             </p>
             <h2
               id="subscription-form-title"
-              className="mt-1 text-xl font-black tracking-[-0.04em] text-[#18221d]"
+              className="mt-1 font-['Bodoni_72','Bodoni_MT',Georgia,serif] text-3xl font-semibold tracking-[-0.045em] text-[var(--app-ink)]"
             >
               {subscription ? "Edit subscription" : "Add subscription"}
             </h2>
@@ -170,7 +170,7 @@ export function SubscriptionForm({
             </Field>
             <Field label="Amount (CAD)">
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[#8a908b]">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--app-muted)]">
                   $
                 </span>
                 <input
@@ -268,7 +268,7 @@ export function SubscriptionForm({
                 <option value="__new">+ New category</option>
               </select>
               {!categoryTouched && !newCategory && (
-                <span className="mt-1.5 block text-[11px] font-semibold text-[#6d866f]">
+                <span className="mt-1.5 block text-[11px] font-semibold text-[var(--app-link)]">
                   Suggested automatically from the name or website. You can change it.
                 </span>
               )}
@@ -330,12 +330,12 @@ export function SubscriptionForm({
           </Field>
 
           {error && (
-            <p className="rounded-xl bg-[#fff0ed] px-4 py-3 text-sm font-semibold text-[#a84436]">
+            <p className="rounded-xl bg-[var(--app-danger-bg)] px-4 py-3 text-sm font-semibold text-[var(--app-danger-ink)]">
               {error}
             </p>
           )}
 
-          <div className="flex flex-col-reverse justify-between gap-3 border-t border-[#e3e1da] pt-5 sm:flex-row">
+          <div className="flex flex-col-reverse justify-between gap-3 border-t border-[var(--app-border-soft)] pt-5 sm:flex-row">
             {subscription ? (
               <Button
                 type="button"
@@ -371,7 +371,7 @@ export function SubscriptionForm({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-xs font-bold text-[#56615a]">{label}</span>
+      <span className="mb-2 block text-xs font-bold text-[var(--app-ink-soft)]">{label}</span>
       {children}
     </label>
   );

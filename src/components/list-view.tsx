@@ -32,18 +32,18 @@ export function ListView({
   }, [subscriptions, sort]);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#deddd5] bg-white">
-      <div className="flex items-center justify-between border-b border-[#eceae3] px-5 py-4">
-        <p className="text-sm font-bold text-[#26312b]">
+    <div className="overflow-hidden rounded-[20px] border border-[var(--app-border)] bg-[var(--app-surface)] shadow-[0_16px_45px_color-mix(in_srgb,var(--app-ink)_6%,transparent)]">
+      <div className="flex items-center justify-between border-b border-[var(--app-border-soft)] px-5 py-4">
+        <p className="font-['Bodoni_72','Bodoni_MT',Georgia,serif] text-lg font-semibold tracking-[-0.025em] text-[var(--app-ink)]">
           {subscriptions.length} active subscriptions
         </p>
-        <label className="flex items-center gap-2 text-xs font-semibold text-[#707871]">
+        <label className="flex items-center gap-2 font-mono text-[9px] font-bold uppercase tracking-wide text-[var(--app-muted)]">
           <ArrowUpDown className="size-3.5" />
           Sort
           <select
             value={sort}
             onChange={(event) => setSort(event.target.value as SortMode)}
-            className="rounded-lg border border-[#deddd5] bg-[#faf9f5] px-2 py-1.5 text-[#26312b] outline-none"
+            className="rounded-lg border border-[var(--app-border)] bg-[var(--app-input)] px-2 py-1.5 text-xs normal-case tracking-normal text-[var(--app-ink)] outline-none"
           >
             <option value="next">Next charge</option>
             <option value="name">Name</option>
@@ -54,7 +54,7 @@ export function ListView({
       <div className="overflow-x-auto">
         <table className="w-full min-w-[760px] text-left">
           <thead>
-            <tr className="bg-[#faf9f5] text-[10px] uppercase tracking-[0.14em] text-[#929791]">
+            <tr className="bg-[var(--app-surface-soft)] font-mono text-[9px] uppercase tracking-[0.13em] text-[var(--app-subtle)]">
               <th className="px-5 py-3 font-bold">Subscription</th>
               <th className="px-4 py-3 font-bold">Amount</th>
               <th className="px-4 py-3 font-bold">Cycle</th>
@@ -77,12 +77,12 @@ export function ListView({
               return (
                 <tr
                   key={subscription.id}
-                  className="border-t border-[#eeece6] text-sm text-[#4f5953] hover:bg-[#fbfaf7]"
+                  className="border-t border-[var(--app-border-soft)] text-sm text-[var(--app-ink-soft)] transition hover:bg-[var(--app-hover)]"
                 >
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-3">
                       <span
-                        className="grid size-9 place-items-center rounded-xl text-xs font-black text-white"
+                        className="grid size-9 place-items-center rounded-[12px_12px_12px_5px] text-xs font-black text-white shadow-sm"
                         style={{
                           backgroundColor: category?.color ?? "#9aa49d",
                           backgroundImage: subscription.icon_url
@@ -96,12 +96,12 @@ export function ListView({
                         {!subscription.icon_url &&
                           subscription.name.slice(0, 1).toUpperCase()}
                       </span>
-                      <span className="font-bold text-[#26312b]">
+                      <span className="font-bold text-[var(--app-ink)]">
                         {subscription.name}
                       </span>
                     </div>
                   </td>
-                  <td className="px-4 py-4 font-bold text-[#26312b]">
+                  <td className="px-4 py-4 font-bold text-[var(--app-ink)]">
                     {formatCad(subscription.amount_cents)}
                   </td>
                   <td className="px-4 py-4 capitalize">
@@ -125,7 +125,7 @@ export function ListView({
                       type="button"
                       onClick={() => onEdit(subscription)}
                       aria-label={`Edit ${subscription.name}`}
-                      className="grid size-8 place-items-center rounded-lg text-[#7d837e] hover:bg-[#eeeee8] hover:text-[#26312b]"
+                      className="grid size-8 place-items-center rounded-lg text-[var(--app-muted)] hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)]"
                     >
                       <MoreHorizontal className="size-4" />
                     </button>

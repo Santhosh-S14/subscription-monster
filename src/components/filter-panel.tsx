@@ -23,10 +23,10 @@ export function FilterPanel({
   return (
     <section>
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#929791]">
+        <h3 className="font-mono text-[9px] font-extrabold uppercase tracking-[0.16em] text-[var(--app-subtle)]">
           {title}
         </h3>
-        <span className="text-[10px] font-semibold text-[#a3a7a3]">Avg/mo</span>
+        <span className="font-mono text-[8px] font-semibold uppercase tracking-wide text-[var(--app-faint)]">Avg/mo</span>
       </div>
       <div className="space-y-1">
         {items.map((item) => {
@@ -46,20 +46,20 @@ export function FilterPanel({
               key={item.id}
               type="button"
               onClick={() => onToggle(item.id)}
-              className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left transition hover:bg-[#f1f1eb]"
+              className="flex w-full items-center gap-2.5 rounded-[11px] px-2 py-2 text-left transition hover:bg-[var(--app-hover)]"
             >
               <span
                 className={`grid size-4 shrink-0 place-items-center rounded-[5px] border transition ${
-                  active ? "border-transparent" : "border-[#cfd2cd] bg-white"
+                  active ? "border-transparent" : "border-[var(--app-border)] bg-[var(--app-input)]"
                 }`}
                 style={active ? { backgroundColor: color } : undefined}
               >
                 {active && <Check className="size-3 text-white" strokeWidth={3} />}
               </span>
-              <span className="min-w-0 flex-1 truncate text-xs font-semibold text-[#4f5953]">
+              <span className="min-w-0 flex-1 truncate text-xs font-semibold text-[var(--app-ink-soft)]">
                 {item.name}
               </span>
-              <span className="text-[11px] font-bold text-[#7f857f]">
+              <span className="text-[11px] font-bold text-[var(--app-muted)]">
                 {formatCad(Math.round(total))}
               </span>
             </button>

@@ -42,12 +42,12 @@ export function CalendarView({
   const today = new Date();
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#deddd5] bg-white">
-      <div className="grid grid-cols-7 border-b border-[#e6e4dc] bg-[#faf9f5]">
+    <div className="overflow-hidden rounded-[20px] border border-[var(--app-border)] bg-[var(--app-surface)] shadow-[0_16px_45px_color-mix(in_srgb,var(--app-ink)_6%,transparent)]">
+      <div className="grid grid-cols-7 border-b border-[var(--app-border)] bg-[var(--app-surface-soft)]">
         {weekDays.map((day) => (
           <div
             key={day}
-            className="px-3 py-3 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-[#8a908b]"
+            className="px-3 py-3.5 text-center font-mono text-[9px] font-extrabold uppercase tracking-[0.16em] text-[var(--app-muted)]"
           >
             {day}
           </div>
@@ -65,17 +65,21 @@ export function CalendarView({
           return (
             <div
               key={day.toISOString()}
-              className="min-h-[112px] border-b border-r border-[#eceae3] p-2.5 last:border-r-0 sm:min-h-[132px]"
+              className={`min-h-[112px] border-b border-r border-[var(--app-border-soft)] p-2.5 last:border-r-0 sm:min-h-[132px] ${
+                day.getDay() === 0 || day.getDay() === 6
+                  ? "bg-[var(--app-weekend)]"
+                  : "bg-[var(--app-surface)]"
+              }`}
             >
               <div className="mb-2 flex items-start justify-between gap-1">
                 <span
                   className={
                     isSameDay(day, today)
-                      ? "grid size-7 place-items-center rounded-full bg-[#18392c] text-xs font-bold text-white"
+                      ? "grid size-7 place-items-center rotate-[-4deg] rounded-[10px] bg-[var(--app-brand)] text-xs font-bold text-[var(--app-accent)] shadow-[2px_2px_0_var(--app-accent)]"
                       : `text-xs font-semibold ${
                           isSameMonth(day, month)
-                            ? "text-[#4d5751]"
-                            : "text-[#c0c3bf]"
+                            ? "text-[var(--app-ink-soft)]"
+                            : "text-[var(--app-faint)]"
                         }`
                   }
                 >
@@ -83,8 +87,10 @@ export function CalendarView({
                 </span>
                 {total > 0 && (
                   <span
-                    className={`text-[10px] font-extrabold ${
-                      upcoming ? "text-[#3976d2]" : "text-[#27905f]"
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-[8px] font-extrabold ${
+                      upcoming
+                        ? "bg-[var(--app-upcoming-bg)] text-[var(--app-upcoming-ink)]"
+                        : "bg-[var(--app-success-bg)] text-[var(--app-success-ink)]"
                     }`}
                   >
                     {formatCad(total)}
@@ -99,6 +105,7 @@ export function CalendarView({
                     category={categories.find(
                       (category) => category.id === subscription.category_id,
                     )}
+                    status={upcoming ? "upcoming" : "posted"}
                     onClick={() => onEdit(subscription)}
                   />
                 ))}

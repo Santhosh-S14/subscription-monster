@@ -1,10 +1,81 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f4f3ee;
-  --foreground: #18221d;
-  --font-app-sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --background: #f4f2e8;
+  --foreground: #132d25;
+  --app-bg: #f4f2e8;
+  --app-surface: #fffefa;
+  --app-surface-soft: #edeee7;
+  --app-surface-raised: #ffffff;
+  --app-ink: #132d25;
+  --app-ink-strong: #0d271e;
+  --app-ink-soft: #56635b;
+  --app-muted: #68776f;
+  --app-subtle: #7d8982;
+  --app-faint: #a7afa9;
+  --app-border: #d4d7ce;
+  --app-border-soft: #e4e6de;
+  --app-brand: #143f32;
+  --app-brand-deep: #0b2d23;
+  --app-accent: #c4f36a;
+  --app-accent-ink: #132d25;
+  --app-weekend: #faf9f3;
+  --app-hover: #eff0e9;
+  --app-input: #fffefa;
+  --app-danger-bg: #fff0ed;
+  --app-danger-ink: #a84436;
+  --app-link: #315f49;
+  --app-success-bg: #edf8f1;
+  --app-success-ink: #276a4a;
+  --app-success-border: #cfe3b2;
+  --app-upcoming-bg: #eef4ff;
+  --app-upcoming-ink: #3764a9;
+  --adaptive-brand-text: #132d25;
+  --adaptive-brand-shadow: #a8b1aa;
+  --landing-bg: #e6ebed;
+  --landing-text: #132d25;
+  --landing-muted: #53675e;
+  --landing-line: rgba(19, 45, 37, 0.15);
+  --font-app-sans: "Aptos", "Trebuchet MS", sans-serif;
   --font-app-mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+}
+
+html[data-theme="dark"] {
+  --background: #0d1f19;
+  --foreground: #eef4e8;
+  --app-bg: #0d1f19;
+  --app-surface: #142c24;
+  --app-surface-soft: #19372d;
+  --app-surface-raised: #1b392f;
+  --app-ink: #eef4e8;
+  --app-ink-strong: #ffffff;
+  --app-ink-soft: #c7d2cb;
+  --app-muted: #aab7af;
+  --app-subtle: #8fa096;
+  --app-faint: #70847a;
+  --app-border: #2b4b3f;
+  --app-border-soft: #203e33;
+  --app-brand: #123a2e;
+  --app-brand-deep: #08251c;
+  --app-accent: #c4f36a;
+  --app-accent-ink: #10291f;
+  --app-weekend: #10271f;
+  --app-hover: #1b3b30;
+  --app-input: #18352b;
+  --app-danger-bg: #432822;
+  --app-danger-ink: #ffb0a2;
+  --app-link: #a9d7b9;
+  --app-success-bg: #183c2c;
+  --app-success-ink: #81dca7;
+  --app-success-border: #2b6246;
+  --app-upcoming-bg: #1b304e;
+  --app-upcoming-ink: #9fc0ff;
+  --adaptive-brand-text: #ffffff;
+  --adaptive-brand-shadow: #091f18;
+  --landing-bg: #143f32;
+  --landing-text: #fffefa;
+  --landing-muted: rgba(255, 255, 255, 0.7);
+  --landing-line: rgba(255, 255, 255, 0.14);
 }
 
 @theme inline {
@@ -44,11 +115,11 @@ select {
 .input {
   width: 100%;
   min-height: 44px;
-  border: 1px solid #d9d9d1;
+  border: 1px solid var(--app-border);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--app-input);
   padding: 10px 12px;
-  color: #253029;
+  color: var(--app-ink);
   font-size: 14px;
   font-weight: 600;
   outline: none;
@@ -56,12 +127,12 @@ select {
 }
 
 .input::placeholder {
-  color: #adb1ad;
+  color: var(--app-faint);
 }
 
 .input:focus {
-  border-color: #6f8f7c;
-  box-shadow: 0 0 0 3px rgba(77, 122, 93, 0.12);
+  border-color: #6f9c80;
+  box-shadow: 0 0 0 3px rgba(111, 156, 128, 0.16);
 }
 
 .input.input-with-icon {

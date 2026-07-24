@@ -1,0 +1,58 @@
+.toggle {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--app-border);
+  border-radius: 11px;
+  background: var(--app-surface);
+  padding: 0 11px;
+  color: var(--app-ink);
+  font-family: var(--font-app-mono);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
+}
+
+.toggle:hover {
+  transform: translateY(-1px);
+  background: var(--app-hover);
+}
+
+.toggle svg {
+  width: 14px;
+}
+
+.inverse {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.inverse:hover {
+  background: rgba(255, 255, 255, 0.13);
+  color: #c4f36a;
+}
+
+.toggle:focus-visible {
+  outline: 3px solid #ff9f7a;
+  outline-offset: 3px;
+}
+
+@media (max-width: 520px) {
+  .toggle {
+    width: 38px;
+    padding: 0;
+  }
+
+  .toggle span {
+    display: none;
+  }
+}

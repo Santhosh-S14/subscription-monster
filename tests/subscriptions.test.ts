@@ -4,6 +4,7 @@ import {
   computeMonthSummary,
   getNextChargeDate,
   getOccurrenceInMonth,
+  getOccurrencesInMonth,
   monthlyEquivalent,
   suggestCategoryId,
 } from "../src/lib/subscriptions";
@@ -16,6 +17,14 @@ const base: Subscription = {
   billing_cycle: "monthly",
   billing_day: 31,
   billing_month: null,
+  renewal_interval_months: 1,
+  next_renewal_on: "2024-01-31",
+  lifecycle_status: "active",
+  trial_ends_on: null,
+  cancellation_requested_on: null,
+  access_ends_on: null,
+  cancelled_on: null,
+  review_before_renewal: false,
   starts_on: "2024-01-01",
   ends_on: null,
   category_id: "category-1",
@@ -36,6 +45,8 @@ describe("billing occurrences", () => {
       ...base,
       billing_cycle: "annual" as const,
       billing_month: 7,
+      renewal_interval_months: 12,
+      next_renewal_on: "2024-07-31",
     };
     expect(getOccurrenceInMonth(annual, 2026, 5)).toBeNull();
     expect(getOccurrenceInMonth(annual, 2026, 6)).toEqual(new Date(2026, 6, 31));
@@ -52,6 +63,36 @@ describe("billing occurrences", () => {
       new Date(2026, 0, 31),
     );
   });
+
+  it("supports custom month intervals without drifting the renewal day", () => {
+    const quarterly = { ...base, renewal_interval_months: 3 };
+    expect(getOccurrenceInMonth(quarterly, 2026, 0)).toEqual(new Date(2026, 0, 31));
+    expect(getOccurrenceInMonth(quarterly, 2026, 1)).toBeNull();
+    expect(getOccurrenceInMonth(quarterly, 2026, 3)).toEqual(new Date(2026, 3, 30));
+  });
+
+  it("calculates historical renewals before the next-renewal anchor", () => {
+    const quarterly = {
+      ...base,
+      renewal_interval_months: 3,
+      next_renewal_on: "2026-07-31",
+      starts_on: "2025-01-01",
+    };
+    expect(getOccurrenceInMonth(quarterly, 2026, 3)).toEqual(new Date(2026, 3, 30));
+    expect(getOccurrenceInMonth(quarterly, 2026, 4)).toBeNull();
+  });
+
+  it("suppresses renewals while paused but retains lifecycle dates", () => {
+    const paused = {
+      ...base,
+      lifecycle_status: "paused" as const,
+      access_ends_on: "2026-04-20",
+    };
+    expect(getOccurrenceInMonth(paused, 2026, 3)).toBeNull();
+    expect(getOccurrencesInMonth([paused], 2026, 3)).toMatchObject([
+      { kind: "access_end", date: new Date(2026, 3, 20) },
+    ]);
+  });
 });
 
 describe("totals", () => {
@@ -63,6 +104,8 @@ describe("totals", () => {
       billing_cycle: "annual",
       billing_month: 7,
       billing_day: 20,
+      renewal_interval_months: 12,
+      next_renewal_on: "2024-07-20",
     };
     expect(monthlyEquivalent(annual)).toBe(1000);
 

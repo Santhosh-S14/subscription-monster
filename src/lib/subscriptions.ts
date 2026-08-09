@@ -121,19 +121,16 @@ export function getOccurrenceInMonth(
   year: number,
   month: number,
 ) {
-  if (!subscription.is_active) return null;
-  if (
-    subscription.billing_cycle === "annual" &&
-    subscription.billing_month !== month + 1
-  ) {
-    return null;
-  }
-
-  const lastDay = endOfMonth(new Date(year, month, 1)).getDate();
+  if (!subscription.is_active || !["trial", "active"].includes(subscription.lifecycle_status)) return null;
+  const anchor = parseDateOnly(subscription.next_renewal_on);
+  const monthDifference =
+    (year - anchor.getFullYear()) * 12 + (month - anchor.getMonth());
+  if (monthDifference % subscription.renewal_interval_months !== 0) return null;
+  const targetMonth = new Date(year, month, 1);
   const date = new Date(
     year,
     month,
-    Math.min(subscription.billing_day, lastDay),
+    Math.min(subscription.billing_day, endOfMonth(targetMonth).getDate()),
   );
   const startsOn = parseDateOnly(subscription.starts_on);
   const endsOn = subscription.ends_on
@@ -151,19 +148,33 @@ export function getOccurrencesInMonth(
   year: number,
   month: number,
 ): ChargeOccurrence[] {
-  return subscriptions
-    .map((subscription) => {
+  const renewals = subscriptions
+    .map((subscription): ChargeOccurrence | null => {
       const date = getOccurrenceInMonth(subscription, year, month);
-      return date ? { subscription, date } : null;
+      return date ? { subscription, date, kind: "renewal" as const } : null;
     })
-    .filter((item): item is ChargeOccurrence => item !== null)
+    .filter((item): item is ChargeOccurrence => item !== null);
+  const lifecycleEvents = subscriptions.flatMap((subscription) => {
+    const events: ChargeOccurrence[] = [];
+    const candidates = [
+      [subscription.trial_ends_on, "trial_end"],
+      [subscription.access_ends_on, "access_end"],
+    ] as const;
+    candidates.forEach(([value, kind]) => {
+      if (!value) return;
+      const date = parseDateOnly(value);
+      if (date.getFullYear() === year && date.getMonth() === month) {
+        events.push({ subscription, date, kind });
+      }
+    });
+    return events;
+  });
+  return [...renewals, ...lifecycleEvents]
     .sort((a, b) => compareAsc(a.date, b.date));
 }
 
 export function monthlyEquivalent(subscription: Subscription) {
-  return subscription.billing_cycle === "annual"
-    ? subscription.amount_cents / 12
-    : subscription.amount_cents;
+  return subscription.amount_cents / subscription.renewal_interval_months;
 }
 
 export function getNextChargeDate(
@@ -172,7 +183,7 @@ export function getNextChargeDate(
 ) {
   const day = startOfDay(today);
 
-  for (let offset = 0; offset < 25; offset += 1) {
+  for (let offset = 0; offset < 121; offset += 1) {
     const candidateMonth = addMonths(day, offset);
     const occurrence = getOccurrenceInMonth(
       subscription,
@@ -195,11 +206,12 @@ export function computeMonthSummary(
 ) {
   const occurrences = getOccurrencesInMonth(subscriptions, year, month);
   const comparisonDay = startOfDay(today);
-  const scheduled = occurrences.reduce(
+  const renewalOccurrences = occurrences.filter((item) => item.kind === "renewal");
+  const scheduled = renewalOccurrences.reduce(
     (sum, item) => sum + item.subscription.amount_cents,
     0,
   );
-  const estimatedPosted = occurrences.reduce(
+  const estimatedPosted = renewalOccurrences.reduce(
     (sum, item) =>
       !isAfter(item.date, comparisonDay)
         ? sum + item.subscription.amount_cents
@@ -208,7 +220,10 @@ export function computeMonthSummary(
   );
   const averageMonthly = Math.round(
     subscriptions
-      .filter((subscription) => subscription.is_active)
+      .filter(
+        (subscription) =>
+          subscription.is_active && ["trial", "active"].includes(subscription.lifecycle_status),
+      )
       .reduce((sum, subscription) => sum + monthlyEquivalent(subscription), 0),
   );
 

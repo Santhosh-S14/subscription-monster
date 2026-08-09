@@ -1,4 +1,5 @@
-export type BillingCycle = "monthly" | "annual";
+export type BillingCycle = "monthly" | "annual" | "custom";
+export type LifecycleStatus = "trial" | "active" | "paused" | "ending" | "cancelled";
 
 export type Category = {
   id: string;
@@ -19,6 +20,14 @@ export type Subscription = {
   billing_cycle: BillingCycle;
   billing_day: number;
   billing_month: number | null;
+  renewal_interval_months: number;
+  next_renewal_on: string;
+  lifecycle_status: LifecycleStatus;
+  trial_ends_on: string | null;
+  cancellation_requested_on: string | null;
+  access_ends_on: string | null;
+  cancelled_on: string | null;
+  review_before_renewal: boolean;
   starts_on: string;
   ends_on: string | null;
   category_id: string;
@@ -38,4 +47,5 @@ export type SubscriptionDraft = Omit<Subscription, "id" | "currency"> & {
 export type ChargeOccurrence = {
   subscription: Subscription;
   date: Date;
+  kind: "renewal" | "trial_end" | "access_end";
 };

@@ -1,7 +1,7 @@
-import { CalendarDays, List } from "lucide-react";
+import { Archive, CalendarDays, List } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type ViewMode = "calendar" | "list";
+export type ViewMode = "calendar" | "list" | "history";
 
 export function ViewToggle({
   value,
@@ -18,6 +18,7 @@ export function ViewToggle({
       {([
         ["calendar", CalendarDays, "Calendar"],
         ["list", List, "List"],
+        ["history", Archive, "History"],
       ] as const).map(([mode, Icon, label]) => (
         <button
           key={mode}

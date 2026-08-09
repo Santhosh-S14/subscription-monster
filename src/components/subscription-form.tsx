@@ -4,8 +4,8 @@ import { useState } from "react";
 import { Loader2, Plus, Trash2, X } from "lucide-react";
 import type {
   Account,
-  BillingCycle,
   Category,
+  LifecycleStatus,
   Subscription,
   SubscriptionDraft,
 } from "@/lib/types";
@@ -36,15 +36,20 @@ export function SubscriptionForm({
   const [amount, setAmount] = useState(
     subscription ? (subscription.amount_cents / 100).toFixed(2) : "",
   );
-  const [cycle, setCycle] = useState<BillingCycle>(
-    subscription?.billing_cycle ?? "monthly",
+  const [intervalMonths, setIntervalMonths] = useState(
+    String(subscription?.renewal_interval_months ?? 1),
   );
-  const [billingDay, setBillingDay] = useState(
-    String(subscription?.billing_day ?? 1),
+  const [nextRenewalOn, setNextRenewalOn] = useState(
+    subscription?.next_renewal_on ?? todayString(),
   );
-  const [billingMonth, setBillingMonth] = useState(
-    String(subscription?.billing_month ?? new Date().getMonth() + 1),
+  const [lifecycleStatus, setLifecycleStatus] = useState<LifecycleStatus>(
+    subscription?.lifecycle_status ?? "active",
   );
+  const [trialEndsOn, setTrialEndsOn] = useState(subscription?.trial_ends_on ?? "");
+  const [cancellationRequestedOn, setCancellationRequestedOn] = useState(
+    subscription?.cancellation_requested_on ?? "",
+  );
+  const [accessEndsOn, setAccessEndsOn] = useState(subscription?.access_ends_on ?? "");
   const [startsOn, setStartsOn] = useState(
     subscription?.starts_on ?? todayString(),
   );
@@ -67,8 +72,13 @@ export function SubscriptionForm({
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     const amountCents = Math.round(Number(amount) * 100);
+    const interval = Number(intervalMonths);
     if (!name.trim() || !Number.isFinite(amountCents) || amountCents < 0) {
       setError("Enter a name and a valid amount.");
+      return;
+    }
+    if (!Number.isInteger(interval) || interval < 1 || interval > 120 || !nextRenewalOn) {
+      setError("Enter a renewal interval from 1 to 120 months and a next renewal date.");
       return;
     }
     if (!categoryId && !newCategory.trim()) {
@@ -83,20 +93,34 @@ export function SubscriptionForm({
     setSaving(true);
     setError("");
     try {
+      const renewalDate = new Date(`${nextRenewalOn}T00:00:00`);
       await onSave({
         id: subscription?.id,
         name: name.trim(),
         amount_cents: amountCents,
-        billing_cycle: cycle,
-        billing_day: Number(billingDay),
-        billing_month: cycle === "annual" ? Number(billingMonth) : null,
+        billing_cycle: interval === 12 ? "annual" : interval === 1 ? "monthly" : "custom",
+        billing_day:
+          subscription?.next_renewal_on === nextRenewalOn
+            ? subscription.billing_day
+            : renewalDate.getDate(),
+        billing_month: interval === 12 ? renewalDate.getMonth() + 1 : null,
+        renewal_interval_months: interval,
+        next_renewal_on: nextRenewalOn,
+        lifecycle_status: lifecycleStatus,
+        trial_ends_on: lifecycleStatus === "trial" ? trialEndsOn : null,
+        cancellation_requested_on: ["ending", "cancelled"].includes(lifecycleStatus)
+          ? cancellationRequestedOn
+          : null,
+        access_ends_on: ["ending", "cancelled"].includes(lifecycleStatus) ? accessEndsOn || null : null,
+        cancelled_on: lifecycleStatus === "cancelled" ? accessEndsOn || cancellationRequestedOn : null,
+        review_before_renewal: interval === 12,
         starts_on: startsOn,
         ends_on: endsOn || null,
         category_id: categoryId,
         account_id: accountId,
         website_url: websiteUrl.trim() || null,
         icon_url: subscription?.icon_url ?? null,
-        is_active: true,
+        is_active: lifecycleStatus !== "cancelled",
         new_category_name: newCategory.trim() || undefined,
         new_account_name: newAccount.trim() || undefined,
       });
@@ -168,7 +192,7 @@ export function SubscriptionForm({
                 className="input"
               />
             </Field>
-            <Field label="Amount (CAD)">
+            <Field label="Amount including tax (CAD)">
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--app-muted)]">
                   $
@@ -185,44 +209,56 @@ export function SubscriptionForm({
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Billing cycle">
-              <select
-                value={cycle}
-                onChange={(event) => setCycle(event.target.value as BillingCycle)}
-                className="input"
-              >
-                <option value="monthly">Monthly</option>
-                <option value="annual">Annual</option>
-              </select>
-            </Field>
-            <Field label="Billing day">
+            <Field label="Renews every">
               <input
                 type="number"
                 min={1}
-                max={31}
-                value={billingDay}
-                onChange={(event) => setBillingDay(event.target.value)}
+                max={120}
+                value={intervalMonths}
+                onChange={(event) => setIntervalMonths(event.target.value)}
+                className="input"
+                aria-label="Renewal interval in months"
+              />
+              <span className="mt-1.5 block text-[11px] font-semibold text-[var(--app-muted)]">
+                Number of months between renewals. Use 3 for quarterly and 12 for annual.
+              </span>
+            </Field>
+            <Field label="Next renewal">
+              <input
+                type="date"
+                required
+                value={nextRenewalOn}
+                onChange={(event) => setNextRenewalOn(event.target.value)}
                 className="input"
               />
             </Field>
-            {cycle === "annual" && (
-              <Field label="Renewal month">
-                <select
-                  value={billingMonth}
-                  onChange={(event) => setBillingMonth(event.target.value)}
-                  className="input"
-                >
-                  {Array.from({ length: 12 }, (_, index) => (
-                    <option key={index + 1} value={index + 1}>
-                      {new Intl.DateTimeFormat("en-CA", { month: "long" }).format(
-                        new Date(2025, index, 1),
-                      )}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            )}
+            <Field label="Lifecycle">
+              <select value={lifecycleStatus} onChange={(event) => setLifecycleStatus(event.target.value as LifecycleStatus)} className="input">
+                <option value="trial">Trial</option>
+                <option value="active">Active</option>
+                <option value="paused">Paused</option>
+                <option value="ending">Ending</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </Field>
           </div>
+
+          {lifecycleStatus === "trial" && (
+            <Field label="Trial ends">
+              <input type="date" required value={trialEndsOn} onChange={(event) => setTrialEndsOn(event.target.value)} className="input" />
+            </Field>
+          )}
+
+          {["ending", "cancelled"].includes(lifecycleStatus) && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Cancellation requested">
+                <input type="date" required value={cancellationRequestedOn} onChange={(event) => setCancellationRequestedOn(event.target.value)} className="input" />
+              </Field>
+              <Field label="Access ends (optional)">
+                <input type="date" value={accessEndsOn} onChange={(event) => setAccessEndsOn(event.target.value)} className="input" />
+              </Field>
+            </div>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Starts on">

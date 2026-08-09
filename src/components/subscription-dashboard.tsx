@@ -75,10 +75,15 @@ export function SubscriptionDashboard({
       subscriptions.filter(
         (subscription) =>
           subscription.is_active &&
+          subscription.lifecycle_status !== "cancelled" &&
           selectedCategories.has(subscription.category_id) &&
           selectedAccounts.has(subscription.account_id),
       ),
     [subscriptions, selectedCategories, selectedAccounts],
+  );
+  const cancelledSubscriptions = useMemo(
+    () => subscriptions.filter((subscription) => subscription.lifecycle_status === "cancelled"),
+    [subscriptions],
   );
   const occurrences = useMemo(
     () =>
@@ -158,6 +163,14 @@ export function SubscriptionDashboard({
         billing_cycle: draft.billing_cycle,
         billing_day: draft.billing_day,
         billing_month: draft.billing_month,
+        renewal_interval_months: draft.renewal_interval_months,
+        next_renewal_on: draft.next_renewal_on,
+        lifecycle_status: draft.lifecycle_status,
+        trial_ends_on: draft.trial_ends_on,
+        cancellation_requested_on: draft.cancellation_requested_on,
+        access_ends_on: draft.access_ends_on,
+        cancelled_on: draft.cancelled_on,
+        review_before_renewal: draft.review_before_renewal,
         starts_on: draft.starts_on,
         ends_on: draft.ends_on,
         category_id: categoryId,
@@ -210,6 +223,14 @@ export function SubscriptionDashboard({
       billing_cycle: draft.billing_cycle,
       billing_day: draft.billing_day,
       billing_month: draft.billing_month,
+      renewal_interval_months: draft.renewal_interval_months,
+      next_renewal_on: draft.next_renewal_on,
+      lifecycle_status: draft.lifecycle_status,
+      trial_ends_on: draft.trial_ends_on,
+      cancellation_requested_on: draft.cancellation_requested_on,
+      access_ends_on: draft.access_ends_on,
+      cancelled_on: draft.cancelled_on,
+      review_before_renewal: draft.review_before_renewal,
       starts_on: draft.starts_on,
       ends_on: draft.ends_on,
       category_id: categoryId,
@@ -312,9 +333,15 @@ export function SubscriptionDashboard({
           </div>
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_310px]">
+        <div
+          className={
+            view === "history"
+              ? "grid gap-5"
+              : "grid gap-5 lg:grid-cols-[minmax(0,1fr)_310px]"
+          }
+        >
           <section className="min-w-0">
-            <div className={styles.monthNav}>
+            {view !== "history" && <div className={styles.monthNav}>
               <button
                 type="button"
                 onClick={() => setMonth((value) => addMonths(value, -1))}
@@ -340,9 +367,17 @@ export function SubscriptionDashboard({
               >
                 <ChevronRight className="size-5" />
               </button>
-            </div>
+            </div>}
 
-            {filteredSubscriptions.length === 0 ? (
+            {view === "history" ? (
+              <ListView
+                subscriptions={cancelledSubscriptions}
+                categories={categories}
+                accounts={accounts}
+                onEdit={openEdit}
+                variant="history"
+              />
+            ) : filteredSubscriptions.length === 0 ? (
               <div className={styles.emptyState}>
                 <div>
                   <div className={styles.emptyIcon}>
@@ -379,18 +414,20 @@ export function SubscriptionDashboard({
             )}
           </section>
 
-          <SidebarSummary
-            month={month}
-            filteredSubscriptions={filteredSubscriptions}
-            allSubscriptions={subscriptions}
-            categories={categories}
-            accounts={accounts}
-            selectedCategories={selectedCategories}
-            selectedAccounts={selectedAccounts}
-            onToggleCategory={(id) => toggleSet(setSelectedCategories, id)}
-            onToggleAccount={(id) => toggleSet(setSelectedAccounts, id)}
-            onReset={resetFilters}
-          />
+          {view !== "history" && (
+            <SidebarSummary
+              month={month}
+              filteredSubscriptions={filteredSubscriptions}
+              allSubscriptions={subscriptions}
+              categories={categories}
+              accounts={accounts}
+              selectedCategories={selectedCategories}
+              selectedAccounts={selectedAccounts}
+              onToggleCategory={(id) => toggleSet(setSelectedCategories, id)}
+              onToggleAccount={(id) => toggleSet(setSelectedAccounts, id)}
+              onReset={resetFilters}
+            />
+          )}
         </div>
       </main>
 

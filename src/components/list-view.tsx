@@ -13,11 +13,13 @@ export function ListView({
   categories,
   accounts,
   onEdit,
+  variant = "active",
 }: {
   subscriptions: Subscription[];
   categories: Category[];
   accounts: Account[];
   onEdit: (subscription: Subscription) => void;
+  variant?: "active" | "history";
 }) {
   const [sort, setSort] = useState<SortMode>("next");
   const rows = useMemo(() => {
@@ -35,7 +37,7 @@ export function ListView({
     <div className="overflow-hidden rounded-[20px] border border-[var(--app-border)] bg-[var(--app-surface)] shadow-[0_16px_45px_color-mix(in_srgb,var(--app-ink)_6%,transparent)]">
       <div className="flex items-center justify-between border-b border-[var(--app-border-soft)] px-5 py-4">
         <p className="font-['Bodoni_72','Bodoni_MT',Georgia,serif] text-lg font-semibold tracking-[-0.025em] text-[var(--app-ink)]">
-          {subscriptions.length} active subscriptions
+          {subscriptions.length} {variant === "history" ? "cancelled" : "active"} subscriptions
         </p>
         <label className="flex items-center gap-2 font-mono text-[9px] font-bold uppercase tracking-wide text-[var(--app-muted)]">
           <ArrowUpDown className="size-3.5" />
@@ -57,10 +59,11 @@ export function ListView({
             <tr className="bg-[var(--app-surface-soft)] font-mono text-[9px] uppercase tracking-[0.13em] text-[var(--app-subtle)]">
               <th className="px-5 py-3 font-bold">Subscription</th>
               <th className="px-4 py-3 font-bold">Amount</th>
-              <th className="px-4 py-3 font-bold">Cycle</th>
+              <th className="px-4 py-3 font-bold">Schedule</th>
               <th className="px-4 py-3 font-bold">Next charge</th>
               <th className="px-4 py-3 font-bold">Category</th>
               <th className="px-4 py-3 font-bold">Account</th>
+              <th className="px-4 py-3 font-bold">Status</th>
               <th className="w-12 px-4 py-3" />
             </tr>
           </thead>
@@ -105,10 +108,10 @@ export function ListView({
                     {formatCad(subscription.amount_cents)}
                   </td>
                   <td className="px-4 py-4 capitalize">
-                    {subscription.billing_cycle}
+                    Every {subscription.renewal_interval_months} {subscription.renewal_interval_months === 1 ? "month" : "months"}
                   </td>
                   <td className="px-4 py-4">
-                    {nextDate ? formatShortDate(nextDate) : "—"}
+                    {nextDate ? formatShortDate(nextDate) : variant === "history" ? "Ended" : "—"}
                   </td>
                   <td className="px-4 py-4">
                     <span className="inline-flex items-center gap-2">
@@ -120,6 +123,7 @@ export function ListView({
                     </span>
                   </td>
                   <td className="px-4 py-4">{account?.name ?? "—"}</td>
+                  <td className="px-4 py-4 capitalize">{subscription.lifecycle_status}</td>
                   <td className="px-4 py-4">
                     <button
                       type="button"

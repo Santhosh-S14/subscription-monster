@@ -57,7 +57,7 @@ export function CalendarView({
         {days.map((day) => {
           const items = byDay.get(dayKey(day)) ?? [];
           const total = items.reduce(
-            (sum, item) => sum + item.subscription.amount_cents,
+            (sum, item) => sum + (item.kind === "renewal" ? item.subscription.amount_cents : 0),
             0,
           );
           const upcoming = isAfter(day, today) && !isSameDay(day, today);
@@ -98,14 +98,15 @@ export function CalendarView({
                 )}
               </div>
               <div className="space-y-1.5">
-                {items.map(({ subscription }) => (
+                {items.map(({ subscription, kind }) => (
                   <SubscriptionPill
-                    key={subscription.id}
+                    key={`${subscription.id}-${kind}`}
                     subscription={subscription}
                     category={categories.find(
                       (category) => category.id === subscription.category_id,
                     )}
                     status={upcoming ? "upcoming" : "posted"}
+                    kind={kind}
                     onClick={() => onEdit(subscription)}
                   />
                 ))}

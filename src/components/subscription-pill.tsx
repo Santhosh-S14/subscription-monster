@@ -5,11 +5,13 @@ export function SubscriptionPill({
   subscription,
   category,
   status,
+  kind = "renewal",
   onClick,
 }: {
   subscription: Subscription;
   category?: Category;
   status: "posted" | "upcoming";
+  kind?: "renewal" | "trial_end" | "access_end";
   onClick: () => void;
 }) {
   const color = category?.color ?? "#9EA7A0";
@@ -47,7 +49,11 @@ export function SubscriptionPill({
             status === "upcoming" ? "bg-[var(--app-upcoming-ink)]" : "bg-[var(--app-success-ink)]"
           }`}
         />
-        {formatCad(subscription.amount_cents)}
+        {kind === "renewal"
+          ? formatCad(subscription.amount_cents)
+          : kind === "trial_end"
+            ? "Trial ends"
+            : "Access ends"}
       </span>
     </button>
   );

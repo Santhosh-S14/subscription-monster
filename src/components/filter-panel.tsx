@@ -34,6 +34,7 @@ export function FilterPanel({
           const total = subscriptions
             .filter((subscription) =>
               subscription.is_active &&
+              ["trial", "active"].includes(subscription.lifecycle_status) &&
               (kind === "category"
                 ? subscription.category_id === item.id
                 : subscription.account_id === item.id),

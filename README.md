@@ -6,7 +6,7 @@ A CAD-first subscription tracker with calendar and list views, scheduled-charge 
 
 1. Install dependencies with `npm install`.
 2. Copy `.env.example` to `.env.local` and add the public URL and publishable/anonymous key from your Supabase project.
-3. Run `supabase/migrations/001_initial.sql` in the Supabase SQL editor or through the Supabase CLI.
+3. Apply the SQL files in `supabase/migrations` in numeric order through the Supabase SQL editor or CLI.
 4. Add `http://localhost:3000/auth/callback` to the Supabase Auth redirect allowlist. Keep the Supabase Email provider enabled for password sign-in, account confirmation, and optional magic links.
 5. Start the app with `npm run dev`.
 
@@ -20,6 +20,8 @@ Without environment values, the app starts in a fully interactive in-memory demo
 - `npm test` — billing logic tests
 
 The Supabase policy contract is covered by `supabase/tests/rls.test.sql`; run it against a local Supabase stack after applying the migration.
+
+Subscription prices are stored in CAD cents and always represent the final tax-inclusive amount expected at renewal.
 
 ## Deploying
 

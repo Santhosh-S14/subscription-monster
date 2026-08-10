@@ -6,7 +6,7 @@ import {
   demoCategories,
   demoSubscriptions,
 } from "@/lib/demo-data";
-import type { Account, Category, Subscription } from "@/lib/types";
+import type { Account, Category, RenewalReview, Subscription } from "@/lib/types";
 import { createClient } from "@/lib/supabase/server";
 import { SubscriptionDashboard } from "@/components/subscription-dashboard";
 
@@ -30,13 +30,20 @@ export default async function SubscriptionsPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [categoryResult, accountResult, subscriptionResult] = await Promise.all([
+  const [categoryResult, accountResult, subscriptionResult, reviewResult] = await Promise.all([
     supabase.from("categories").select("id,name,color").order("name"),
     supabase.from("accounts").select("id,name").order("name"),
     supabase.from("subscriptions").select("*").order("name"),
+    supabase.from("renewal_reviews").select("*").order("scheduled_for"),
   ]);
+  const reviewSchemaMissing = ["42P01", "PGRST205"].includes(
+    reviewResult.error?.code ?? "",
+  );
   const firstError =
-    categoryResult.error ?? accountResult.error ?? subscriptionResult.error;
+    categoryResult.error ??
+    accountResult.error ??
+    subscriptionResult.error ??
+    (reviewSchemaMissing ? null : reviewResult.error);
   if (firstError) throw firstError;
 
   return (
@@ -44,6 +51,7 @@ export default async function SubscriptionsPage() {
       initialSubscriptions={(subscriptionResult.data ?? []) as Subscription[]}
       initialCategories={(categoryResult.data ?? []) as Category[]}
       initialAccounts={(accountResult.data ?? []) as Account[]}
+      initialReviews={(reviewResult.data ?? []) as RenewalReview[]}
       userEmail={user.email}
       userId={user.id}
       demoMode={false}

@@ -103,6 +103,70 @@
   background: var(--app-brand-deep);
 }
 
+.attentionStrip {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: -2px 0 18px;
+  border: 1px solid color-mix(in srgb, var(--app-accent) 52%, var(--app-border));
+  border-radius: 16px;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--app-accent) 18%, var(--app-surface)), var(--app-surface) 58%);
+  padding: 12px 14px;
+  color: var(--app-ink);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--app-ink) 5%, transparent);
+  transition: transform 180ms ease, border-color 180ms ease;
+}
+
+.attentionStrip:hover {
+  transform: translateY(-1px);
+  border-color: var(--app-accent);
+}
+
+.attentionIcon {
+  display: grid;
+  width: 39px;
+  height: 39px;
+  flex: 0 0 auto;
+  place-items: center;
+  transform: rotate(-3deg);
+  border-radius: 12px;
+  background: var(--app-accent);
+  color: var(--app-accent-ink);
+  box-shadow: 3px 3px 0 var(--app-brand);
+}
+
+.attentionStrip strong,
+.attentionStrip span span {
+  display: block;
+}
+
+.attentionStrip strong {
+  font-size: 13px;
+}
+
+.attentionStrip span span {
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--app-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attentionAction {
+  display: flex !important;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  color: var(--app-link) !important;
+  font-family: var(--font-app-mono);
+  font-size: 10px !important;
+  font-weight: 850 !important;
+  text-transform: uppercase;
+}
+
 .monthNav {
   display: flex;
   align-items: center;

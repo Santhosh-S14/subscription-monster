@@ -1,6 +1,6 @@
 # Subscription Monster
 
-A CAD-first subscription tracker with calendar and list views, scheduled-charge summaries, automatic category suggestions, category/account filters, and persistent Supabase password sessions with optional magic-link authentication.
+A CAD-first subscription tracker with calendar and list views, lifecycle tracking, renewal reviews, scheduled-charge summaries, category/account filters, and persistent Supabase authentication.
 
 ## Local setup
 
@@ -22,6 +22,8 @@ Without environment values, the app starts in a fully interactive in-memory demo
 The Supabase policy contract is covered by `supabase/tests/rls.test.sql`; run it against a local Supabase stack after applying the migration.
 
 Subscription prices are stored in CAD cents and always represent the final tax-inclusive amount expected at renewal.
+
+Renewal reviews appear for trial conversions and annual renewals. Routine monthly charges remain informational so the review queue only contains decisions that need attention.
 
 ## Deploying
 

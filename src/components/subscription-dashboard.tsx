@@ -1,32 +1,33 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { addMonths, startOfMonth } from "date-fns";
 import {
+  ArrowRight,
+  CalendarClock,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  LogOut,
   Plus,
-  Sparkles,
 } from "lucide-react";
 import type {
   Account,
   Category,
+  RenewalReview,
   Subscription,
   SubscriptionDraft,
 } from "@/lib/types";
 import { formatMonth } from "@/lib/format";
-import { getOccurrencesInMonth } from "@/lib/subscriptions";
+import { getOccurrencesInMonth, getRenewalOverview } from "@/lib/subscriptions";
 import { createClient } from "@/lib/supabase/client";
-import { BrandMark } from "@/components/brand-mark";
+import { AppHeader } from "@/components/app-header";
 import { Button } from "@/components/ui/button";
 import { ViewToggle, type ViewMode } from "@/components/view-toggle";
 import { CalendarView } from "@/components/calendar-view";
 import { ListView } from "@/components/list-view";
 import { SidebarSummary } from "@/components/sidebar-summary";
 import { SubscriptionForm } from "@/components/subscription-form";
-import { ThemeToggle } from "@/components/theme-toggle";
 import styles from "@/components/subscription-dashboard.module.css";
 
 const categoryColors = ["#8B9BFF", "#73C7A2", "#FF9C92", "#F2C66D", "#C99BEA"];
@@ -35,6 +36,7 @@ export function SubscriptionDashboard({
   initialSubscriptions,
   initialCategories,
   initialAccounts,
+  initialReviews = [],
   userEmail,
   userId,
   demoMode,
@@ -42,6 +44,7 @@ export function SubscriptionDashboard({
   initialSubscriptions: Subscription[];
   initialCategories: Category[];
   initialAccounts: Account[];
+  initialReviews?: RenewalReview[];
   userEmail?: string;
   userId?: string;
   demoMode: boolean;
@@ -93,6 +96,10 @@ export function SubscriptionDashboard({
         month.getMonth(),
       ),
     [filteredSubscriptions, month],
+  );
+  const renewalOverview = useMemo(
+    () => getRenewalOverview(subscriptions, initialReviews),
+    [subscriptions, initialReviews],
   );
 
   function toggleSet(
@@ -265,40 +272,13 @@ export function SubscriptionDashboard({
     );
   }
 
-  async function signOut() {
-    if (!demoMode) await createClient().auth.signOut();
-    window.location.assign("/login");
-  }
-
   return (
     <div className={styles.shell}>
-      <header className={styles.header}>
-        <div className="mx-auto flex max-w-[1540px] items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-          <BrandMark compact inverse />
-          <div className="flex items-center gap-2 sm:gap-3">
-            {demoMode && (
-              <span className={styles.demoBadge}>
-                <Sparkles className="size-3" /> Demo mode
-              </span>
-            )}
-            <ThemeToggle inverse />
-            <div className="hidden text-right md:block">
-              <p className="max-w-44 truncate text-xs font-bold text-white/85">
-                {userEmail ?? "Explore the demo"}
-              </p>
-              <p className="text-[10px] font-semibold text-white/45">CAD · en-CA</p>
-            </div>
-            <button
-              type="button"
-              onClick={signOut}
-              className={styles.signOut}
-              aria-label="Sign out"
-            >
-              <LogOut className="size-4" />
-            </button>
-          </div>
-        </div>
-      </header>
+      <AppHeader
+        userEmail={userEmail}
+        demoMode={demoMode}
+        renewalCount={renewalOverview.attention.length}
+      />
 
       <main className="mx-auto max-w-[1540px] px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
         {demoMode && (
@@ -332,6 +312,26 @@ export function SubscriptionDashboard({
             </Button>
           </div>
         </div>
+
+        {renewalOverview.attention.length > 0 && (
+          <Link href="/subscriptions/renewals" className={styles.attentionStrip}>
+            <span className={styles.attentionIcon}>
+              <CalendarClock className="size-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <strong>
+                {renewalOverview.attention.length} renewal{" "}
+                {renewalOverview.attention.length === 1 ? "decision" : "decisions"} waiting
+              </strong>
+              <span>
+                {renewalOverview.attention[0]?.subscription.name} is next · review before the charge
+              </span>
+            </span>
+            <span className={styles.attentionAction}>
+              Review <ArrowRight className="size-4" />
+            </span>
+          </Link>
+        )}
 
         <div
           className={

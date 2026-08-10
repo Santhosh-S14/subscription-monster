@@ -5,6 +5,7 @@ import {
   getNextChargeDate,
   getOccurrenceInMonth,
   getOccurrencesInMonth,
+  getRenewalOverview,
   monthlyEquivalent,
   suggestCategoryId,
 } from "../src/lib/subscriptions";
@@ -119,6 +120,85 @@ describe("totals", () => {
     expect(summary.estimatedPosted).toBe(0);
     expect(summary.upcoming).toBe(15100);
     expect(summary.averageMonthly).toBe(4100);
+  });
+});
+
+describe("renewal reviews", () => {
+  it("requires a decision for annual renewals but not routine monthly charges", () => {
+    const annual = {
+      ...base,
+      id: "annual",
+      billing_cycle: "annual" as const,
+      billing_month: 8,
+      renewal_interval_months: 12,
+      next_renewal_on: "2026-08-20",
+      billing_day: 20,
+      review_before_renewal: true,
+    };
+    const monthly = {
+      ...base,
+      id: "monthly",
+      next_renewal_on: "2026-08-14",
+      billing_day: 14,
+    };
+    const overview = getRenewalOverview(
+      [annual, monthly],
+      [],
+      new Date(2026, 7, 10),
+    );
+    expect(overview.attention.map((item) => item.subscription.id)).toEqual([
+      "annual",
+    ]);
+    expect(overview.upcoming.map((item) => item.subscription.id)).toEqual([
+      "monthly",
+    ]);
+  });
+
+  it("hides a snoozed review until its chosen date", () => {
+    const annual = {
+      ...base,
+      id: "annual",
+      billing_cycle: "annual" as const,
+      billing_month: 8,
+      renewal_interval_months: 12,
+      next_renewal_on: "2026-08-20",
+      billing_day: 20,
+      review_before_renewal: true,
+    };
+    const review = {
+      id: "review",
+      subscription_id: "annual",
+      kind: "annual_renewal" as const,
+      scheduled_for: "2026-08-20",
+      status: "snoozed" as const,
+      snoozed_until: "2026-08-13",
+      resolved_at: null,
+    };
+    expect(
+      getRenewalOverview([annual], [review], new Date(2026, 7, 10)).snoozed,
+    ).toHaveLength(1);
+    expect(
+      getRenewalOverview([annual], [review], new Date(2026, 7, 13))
+        .attention,
+    ).toHaveLength(1);
+  });
+
+  it("keeps overdue trial decisions visible until resolved", () => {
+    const trial = {
+      ...base,
+      id: "trial",
+      lifecycle_status: "trial" as const,
+      trial_ends_on: "2026-08-08",
+    };
+    const overview = getRenewalOverview(
+      [trial],
+      [],
+      new Date(2026, 7, 10),
+    );
+    expect(overview.attention[0]).toMatchObject({
+      kind: "trial_end",
+      daysUntil: -2,
+    });
   });
 });
 

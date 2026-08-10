@@ -1,5 +1,7 @@
 export type BillingCycle = "monthly" | "annual" | "custom";
 export type LifecycleStatus = "trial" | "active" | "paused" | "ending" | "cancelled";
+export type RenewalReviewKind = "annual_renewal" | "trial_end";
+export type RenewalReviewStatus = "kept" | "cancel_planned" | "snoozed";
 
 export type Category = {
   id: string;
@@ -48,4 +50,24 @@ export type ChargeOccurrence = {
   subscription: Subscription;
   date: Date;
   kind: "renewal" | "trial_end" | "access_end";
+};
+
+export type RenewalReview = {
+  id: string;
+  subscription_id: string;
+  kind: RenewalReviewKind;
+  scheduled_for: string;
+  status: RenewalReviewStatus;
+  snoozed_until: string | null;
+  resolved_at: string | null;
+};
+
+export type RenewalItem = {
+  id: string;
+  subscription: Subscription;
+  kind: RenewalReviewKind | "upcoming_renewal";
+  scheduledFor: Date;
+  daysUntil: number;
+  requiresDecision: boolean;
+  review: RenewalReview | null;
 };

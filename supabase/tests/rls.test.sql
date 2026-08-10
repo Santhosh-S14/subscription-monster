@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(11);
 
 insert into auth.users (
   id,
@@ -78,6 +78,30 @@ select throws_ok(
   'a user cannot insert a category owned by another user'
 );
 
+select lives_ok(
+  $$insert into public.subscriptions (
+      id, name, amount_cents, billing_cycle, billing_day, billing_month,
+      renewal_interval_months, next_renewal_on, lifecycle_status,
+      starts_on, category_id, account_id
+    ) values (
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Quarterly test', 2500,
+      'custom', 15, null, 3, '2026-09-15', 'active', '2026-01-15',
+      (select id from public.categories limit 1),
+      (select id from public.accounts limit 1)
+    )$$,
+  'a user can insert an owned custom-schedule subscription'
+);
+
+select lives_ok(
+  $$insert into public.renewal_reviews (
+      subscription_id, kind, scheduled_for, status, resolved_at
+    ) values (
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'annual_renewal',
+      '2026-09-15', 'kept', now()
+    )$$,
+  'a user can record a review for their own subscription'
+);
+
 set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
 
 select is(
@@ -90,6 +114,24 @@ select is(
   (select count(*) from public.accounts),
   1::bigint,
   'switching users exposes only the second user account'
+);
+
+select is(
+  (select count(*) from public.renewal_reviews),
+  0::bigint,
+  'another user cannot read renewal reviews owned by the first user'
+);
+
+select throws_ok(
+  $$insert into public.renewal_reviews (
+      subscription_id, kind, scheduled_for, status, resolved_at
+    ) values (
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'annual_renewal',
+      '2026-12-15', 'kept', now()
+    )$$,
+  '42501',
+  null,
+  'a user cannot review another user subscription'
 );
 
 select * from finish();

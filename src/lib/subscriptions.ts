@@ -1,13 +1,21 @@
 import {
   addMonths,
   compareAsc,
+  differenceInCalendarDays,
   endOfMonth,
   isAfter,
   isBefore,
   isSameDay,
   startOfDay,
 } from "date-fns";
-import type { Category, ChargeOccurrence, Subscription } from "@/lib/types";
+import type {
+  Category,
+  ChargeOccurrence,
+  RenewalItem,
+  RenewalReview,
+  RenewalReviewKind,
+  Subscription,
+} from "@/lib/types";
 
 const CATEGORY_RULES = [
   {
@@ -111,9 +119,13 @@ export function suggestCategoryId(
   );
 }
 
-function parseDateOnly(value: string) {
+export function parseDateOnly(value: string) {
   const [year, month, day] = value.split("-").map(Number);
   return new Date(year, month - 1, day);
+}
+
+export function toDateOnlyString(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
 export function getOccurrenceInMonth(
@@ -234,4 +246,121 @@ export function computeMonthSummary(
     averageMonthly,
     occurrences,
   };
+}
+
+function findReview(
+  reviews: RenewalReview[],
+  subscriptionId: string,
+  kind: RenewalReviewKind,
+  scheduledFor: Date,
+) {
+  const date = toDateOnlyString(scheduledFor);
+  return (
+    reviews.find(
+      (review) =>
+        review.subscription_id === subscriptionId &&
+        review.kind === kind &&
+        review.scheduled_for === date,
+    ) ?? null
+  );
+}
+
+export function getRenewalItems(
+  subscriptions: Subscription[],
+  reviews: RenewalReview[],
+  today = new Date(),
+  horizonDays = 30,
+): RenewalItem[] {
+  const comparisonDay = startOfDay(today);
+  const items = subscriptions.flatMap((subscription): RenewalItem[] => {
+    if (
+      !subscription.is_active ||
+      ["paused", "ending", "cancelled"].includes(subscription.lifecycle_status)
+    ) {
+      return [];
+    }
+
+    if (subscription.lifecycle_status === "trial" && subscription.trial_ends_on) {
+      const scheduledFor = parseDateOnly(subscription.trial_ends_on);
+      const daysUntil = differenceInCalendarDays(scheduledFor, comparisonDay);
+      if (daysUntil > horizonDays) return [];
+      const kind = "trial_end" as const;
+      return [
+        {
+          id: `${subscription.id}:${kind}:${toDateOnlyString(scheduledFor)}`,
+          subscription,
+          kind,
+          scheduledFor,
+          daysUntil,
+          requiresDecision: true,
+          review: findReview(reviews, subscription.id, kind, scheduledFor),
+        },
+      ];
+    }
+
+    const scheduledFor = getNextChargeDate(subscription, comparisonDay);
+    if (!scheduledFor) return [];
+    const daysUntil = differenceInCalendarDays(scheduledFor, comparisonDay);
+    if (daysUntil < 0 || daysUntil > horizonDays) return [];
+    const kind = subscription.review_before_renewal
+      ? ("annual_renewal" as const)
+      : ("upcoming_renewal" as const);
+    return [
+      {
+        id: `${subscription.id}:${kind}:${toDateOnlyString(scheduledFor)}`,
+        subscription,
+        kind,
+        scheduledFor,
+        daysUntil,
+        requiresDecision: kind !== "upcoming_renewal",
+        review:
+          kind === "upcoming_renewal"
+            ? null
+            : findReview(reviews, subscription.id, kind, scheduledFor),
+      },
+    ];
+  });
+
+  return items.sort((a, b) => compareAsc(a.scheduledFor, b.scheduledFor));
+}
+
+export function getRenewalOverview(
+  subscriptions: Subscription[],
+  reviews: RenewalReview[],
+  today = new Date(),
+  horizonDays = 30,
+) {
+  const comparisonDay = startOfDay(today);
+  const timeline = getRenewalItems(
+    subscriptions,
+    reviews,
+    comparisonDay,
+    horizonDays,
+  );
+  const attention: RenewalItem[] = [];
+  const snoozed: RenewalItem[] = [];
+  const resolved: RenewalItem[] = [];
+  const upcoming: RenewalItem[] = [];
+
+  timeline.forEach((item) => {
+    if (!item.requiresDecision) {
+      upcoming.push(item);
+      return;
+    }
+    if (!item.review) {
+      attention.push(item);
+      return;
+    }
+    if (item.review.status === "snoozed") {
+      const snoozedUntil = item.review.snoozed_until
+        ? parseDateOnly(item.review.snoozed_until)
+        : comparisonDay;
+      if (isAfter(snoozedUntil, comparisonDay)) snoozed.push(item);
+      else attention.push(item);
+      return;
+    }
+    resolved.push(item);
+  });
+
+  return { timeline, attention, snoozed, resolved, upcoming };
 }

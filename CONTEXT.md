@@ -16,6 +16,14 @@ _Avoid_: Payment history, account lifecycle
 The date on which a subscription continues into another billing period and its next charge becomes due.
 _Avoid_: Payment date, invoice date
 
+**Renewal Review**:
+A required personal decision to keep or plan cancellation for a trial conversion or annual renewal.
+_Avoid_: Inbox item, notification, approval
+
+**Snooze**:
+A temporary postponement of a Renewal Review that leaves the decision unresolved.
+_Avoid_: Dismiss, resolve
+
 **Trial**:
 Temporary access that may convert into a paid subscription on a known date.
 _Avoid_: Free subscription

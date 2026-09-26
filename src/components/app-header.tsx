@@ -42,12 +42,12 @@ export function AppHeader({
             data-active={pathname === "/subscriptions/renewals"}
             aria-label={
               renewalCount > 0
-                ? `Renewals, ${renewalCount} ${renewalCount === 1 ? "decision" : "decisions"} waiting`
-                : "Renewals"
+                ? `Needs attention, ${renewalCount} ${renewalCount === 1 ? "item" : "items"} waiting`
+                : "Needs attention"
             }
           >
             <CalendarClock className="size-4" />
-            <span className="hidden sm:inline">Renewals</span>
+            <span className="hidden sm:inline">Needs attention</span>
             {renewalCount > 0 && (
               <span className={styles.count}>{renewalCount}</span>
             )}

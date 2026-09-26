@@ -1,8 +1,15 @@
 .shell {
   min-height: 100vh;
   background:
-    linear-gradient(color-mix(in srgb, var(--app-ink) 3%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--app-ink) 3%, transparent) 1px, transparent 1px),
+    linear-gradient(
+      color-mix(in srgb, var(--app-ink) 3%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--app-ink) 3%, transparent) 1px,
+      transparent 1px
+    ),
     var(--app-bg);
   background-size: 42px 42px;
   color: var(--app-ink);
@@ -56,7 +63,11 @@
   border: 1px solid var(--app-border);
   border-radius: 22px;
   background:
-    radial-gradient(circle at 10% 0%, color-mix(in srgb, var(--app-accent) 15%, transparent), transparent 31%),
+    radial-gradient(
+      circle at 10% 0%,
+      color-mix(in srgb, var(--app-accent) 15%, transparent),
+      transparent 31%
+    ),
     var(--app-surface);
   box-shadow: 0 18px 48px color-mix(in srgb, var(--app-ink) 7%, transparent);
 }
@@ -112,8 +123,13 @@
   content: "";
 }
 
-.rail::before { left: -2px; }
-.rail::after { right: -2px; background: var(--app-accent); }
+.rail::before {
+  left: -2px;
+}
+.rail::after {
+  right: -2px;
+  background: var(--app-accent);
+}
 
 .ticks {
   position: absolute;
@@ -129,8 +145,12 @@
   text-transform: uppercase;
 }
 
-.ticks span:last-child { text-align: right; }
-.ticks span:not(:first-child):not(:last-child) { text-align: center; }
+.ticks span:last-child {
+  text-align: right;
+}
+.ticks span:not(:first-child):not(:last-child) {
+  text-align: center;
+}
 
 .marker {
   position: absolute;
@@ -147,8 +167,12 @@
   cursor: default;
 }
 
-.marker:nth-of-type(3n) { bottom: 91px; }
-.marker:nth-of-type(3n + 1) { bottom: 70px; }
+.marker:nth-of-type(3n) {
+  bottom: 91px;
+}
+.marker:nth-of-type(3n + 1) {
+  bottom: 70px;
+}
 
 .markerLabel {
   max-width: 120px;
@@ -171,7 +195,8 @@
   border: 2px solid var(--app-surface);
   border-radius: 50%;
   background: var(--app-upcoming-ink);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-upcoming-ink) 28%, transparent);
+  box-shadow: 0 0 0 2px
+    color-mix(in srgb, var(--app-upcoming-ink) 28%, transparent);
 }
 
 .marker[data-decision="true"] .markerLabel {
@@ -187,6 +212,80 @@
   display: grid;
   gap: 22px;
   margin-top: 24px;
+}
+
+.taskCard {
+  border-left-color: var(--app-danger-ink);
+}
+.taskLabel {
+  color: var(--app-danger-ink) !important;
+  font-family: var(--font-app-mono);
+  font-size: 10px !important;
+  margin-bottom: 5px !important;
+}
+.checklist {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--app-ink-soft);
+}
+.checklist li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.checklist li > span {
+  border: 1px solid var(--app-border);
+  border-radius: 50%;
+  min-width: 22px;
+  height: 22px;
+  text-align: center;
+  line-height: 20px;
+  font-family: var(--font-app-mono);
+  font-size: 10px;
+}
+.checklist a {
+  color: var(--app-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.field {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0;
+  font-size: 12px;
+  font-weight: 650;
+}
+.preference {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+.preference input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--app-link);
+}
+.weekTotal {
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+.weekTotal span {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--app-muted);
+}
+.shell button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .notice {
@@ -315,15 +414,32 @@
   padding: 0 12px;
   font-size: 11px;
   font-weight: 800;
-  transition: transform 160ms ease, filter 160ms ease;
+  transition:
+    transform 160ms ease,
+    filter 160ms ease;
 }
 
-.keepButton { border: 0; background: var(--app-brand); color: #fff; }
-.cancelButton { border: 1px solid var(--app-border); background: var(--app-surface); color: var(--app-danger-ink); }
-.snoozeButton { border: 1px solid var(--app-border); background: var(--app-surface-soft); color: var(--app-ink-soft); }
+.keepButton {
+  border: 0;
+  background: var(--app-brand);
+  color: #fff;
+}
+.cancelButton {
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  color: var(--app-danger-ink);
+}
+.snoozeButton {
+  border: 1px solid var(--app-border);
+  background: var(--app-surface-soft);
+  color: var(--app-ink-soft);
+}
 .keepButton:hover,
 .cancelButton:hover,
-.snoozeButton:hover { transform: translateY(-1px); filter: brightness(0.98); }
+.snoozeButton:hover {
+  transform: translateY(-1px);
+  filter: brightness(0.98);
+}
 
 .inlinePanel {
   margin-top: 13px;
@@ -333,8 +449,12 @@
   padding: 12px;
 }
 
-.inlinePanel p { color: var(--app-ink-soft); }
-.inlinePanel .actions { margin-top: 10px; }
+.inlinePanel p {
+  color: var(--app-ink-soft);
+}
+.inlinePanel .actions {
+  margin-top: 10px;
+}
 
 .error {
   margin-top: 12px !important;
@@ -379,9 +499,22 @@
   padding: 11px 0;
 }
 
-.compactItem:first-child { border-top: 0; padding-top: 2px; }
-.compactItem strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.compactItem span { color: var(--app-muted); font-family: var(--font-app-mono); font-size: 9px; font-weight: 750; }
+.compactItem:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+.compactItem strong {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.compactItem span {
+  color: var(--app-muted);
+  font-family: var(--font-app-mono);
+  font-size: 9px;
+  font-weight: 750;
+}
 
 .empty {
   display: grid;
@@ -405,8 +538,20 @@
   color: var(--app-success-ink);
 }
 
-.empty h3 { margin: 0; font-family: "Bodoni 72", Georgia, serif; font-size: 24px; letter-spacing: -0.035em; }
-.empty p { max-width: 360px; margin: 7px auto 0; color: var(--app-muted); font-size: 12px; font-weight: 600; line-height: 1.6; }
+.empty h3 {
+  margin: 0;
+  font-family: "Bodoni 72", Georgia, serif;
+  font-size: 24px;
+  letter-spacing: -0.035em;
+}
+.empty p {
+  max-width: 360px;
+  margin: 7px auto 0;
+  color: var(--app-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+}
 
 .schemaNotice {
   margin-top: 22px;
@@ -425,17 +570,27 @@
 }
 
 @media (min-width: 1024px) {
-  .contentGrid { grid-template-columns: minmax(0, 1fr) 340px; }
+  .contentGrid {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
 }
 
 @media (max-width: 520px) {
-  .reviewTop { flex-wrap: wrap; }
-  .timing { margin-left: 0; }
-  .actions > * { flex: 1 1 auto; }
+  .reviewTop {
+    flex-wrap: wrap;
+  }
+  .timing {
+    margin-left: 0;
+  }
+  .actions > * {
+    flex: 1 1 auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .keepButton,
   .cancelButton,
-  .snoozeButton { transition: none; }
+  .snoozeButton {
+    transition: none;
+  }
 }

@@ -25,6 +25,10 @@ Subscription prices are stored in CAD cents and always represent the final tax-i
 
 Renewal reviews appear for trial conversions and annual renewals. Routine monthly charges remain informational so the review queue only contains decisions that need attention.
 
+The Needs attention page also holds cancellation plans for any active subscription. Planning keeps expected charges in the calendar; only confirmed cancellation stops future renewals. Add notice periods and provider billing links in the subscription editor.
+
+Optional Monday email briefings and deadline alerts use Resend with a daily Vercel job. Apply migration 004 and follow [the reminder setup guide](docs/reminders.md) to activate delivery. Email preferences default off.
+
 ## Deploying
 
 Deploy the repository to Vercel, add the two public Supabase environment values, and allow the production `/auth/callback` URL in Supabase Auth settings. Never expose the service-role key to the browser.

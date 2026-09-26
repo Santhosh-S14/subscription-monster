@@ -1,166 +1,276 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { addDays } from "date-fns";
-import {
-  ArrowLeft,
-  Ban,
-  CalendarCheck2,
-  Check,
-  CheckCircle2,
-  Clock3,
-  Loader2,
-} from "lucide-react";
+import { useRouter } from "next/navigation";
+import { addDays, differenceInCalendarDays } from "date-fns";
+import { ArrowLeft, CheckCircle2, ExternalLink } from "lucide-react";
 import { AppHeader } from "@/components/app-header";
+import { NotificationSettings } from "@/components/notification-settings";
 import { formatCad, formatShortDate } from "@/lib/format";
 import {
-  getRenewalOverview,
+  getNextChargeDate,
+  parseDateOnly,
   toDateOnlyString,
 } from "@/lib/subscriptions";
+import {
+  cancellationDeadline,
+  getAttention,
+  getWeekCharges,
+  providerBillingUrl,
+} from "@/lib/attention";
 import { createClient } from "@/lib/supabase/client";
 import type {
+  CancellationTask,
+  NotificationPreferences,
   RenewalItem,
   RenewalReview,
-  RenewalReviewStatus,
   Subscription,
 } from "@/lib/types";
 import styles from "@/components/renewal-center.module.css";
 
-function timingLabel(daysUntil: number) {
-  if (daysUntil < 0) return `${Math.abs(daysUntil)}d overdue`;
-  if (daysUntil === 0) return "Today";
-  if (daysUntil === 1) return "Tomorrow";
-  return `In ${daysUntil} days`;
-}
-
-function reviewSentence(item: RenewalItem) {
-  if (item.kind === "trial_end") {
-    return `Your trial ends ${formatShortDate(item.scheduledFor)} and may convert at ${formatCad(item.subscription.amount_cents)}.`;
-  }
-  return `${formatCad(item.subscription.amount_cents)} renews on ${formatShortDate(item.scheduledFor)}.`;
+function timingLabel(days: number) {
+  return days < 0
+    ? `${Math.abs(days)}d overdue`
+    : days === 0
+      ? "Today"
+      : days === 1
+        ? "Tomorrow"
+        : `In ${days} days`;
 }
 
 export function RenewalCenter({
   initialSubscriptions,
   initialReviews,
+  initialTasks = [],
   userEmail,
+  userId,
   demoMode,
   schemaReady,
+  emailReady = false,
+  preferences,
 }: {
   initialSubscriptions: Subscription[];
   initialReviews: RenewalReview[];
+  initialTasks?: CancellationTask[];
   userEmail?: string;
+  userId?: string;
   demoMode: boolean;
   schemaReady: boolean;
+  emailReady?: boolean;
+  preferences?: NotificationPreferences;
 }) {
+  const router = useRouter();
+  const planRef = useRef<HTMLElement>(null);
   const [subscriptions, setSubscriptions] = useState(initialSubscriptions);
   const [reviews, setReviews] = useState(initialReviews);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [snoozeId, setSnoozeId] = useState<string | null>(null);
-  const [cancelId, setCancelId] = useState<string | null>(null);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [tasks, setTasks] = useState(initialTasks);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [planning, setPlanning] = useState("");
+  const [deadline, setDeadline] = useState("");
+  const [confirming, setConfirming] = useState("");
+  const [accessEnd, setAccessEnd] = useState("");
+  const [snoozing, setSnoozing] = useState("");
   const today = useMemo(() => new Date(), []);
-  const overview = useMemo(
-    () => getRenewalOverview(subscriptions, reviews, today),
-    [subscriptions, reviews, today],
+  const attention = useMemo(
+    () => getAttention(subscriptions, reviews, tasks, today),
+    [subscriptions, reviews, tasks, today],
+  );
+  const week = useMemo(
+    () => getWeekCharges(subscriptions, today),
+    [subscriptions, today],
+  );
+  const available = subscriptions.filter(
+    (sub) =>
+      sub.is_active &&
+      ["active", "trial"].includes(sub.lifecycle_status) &&
+      !attention.pending.some(({ subscription }) => subscription.id === sub.id),
   );
 
-  async function recordDecision(
-    item: RenewalItem,
-    status: RenewalReviewStatus,
-    snoozeDays?: number,
+  function startPlan(id: string) {
+    const sub = subscriptions.find((item) => item.id === id);
+    if (!sub) return;
+    const renewal =
+      sub.lifecycle_status === "trial" && sub.trial_ends_on
+        ? parseDateOnly(sub.trial_ends_on)
+        : getNextChargeDate(sub, today);
+    setPlanning(id);
+    const existing = tasks.find(
+      (task) => task.subscription_id === id && task.status === "pending",
+    );
+    setDeadline(
+      existing?.deadline ??
+        toDateOnlyString(renewal ? cancellationDeadline(sub, renewal) : today),
+    );
+    setError("");
+    planRef.current?.focus({ preventScroll: true });
+    planRef.current?.scrollIntoView({
+      block: "center",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }
+
+  async function cancellation(
+    sub: Subscription,
+    action: "plan" | "confirm" | "dismiss",
   ) {
-    if (!schemaReady || item.kind === "upcoming_renewal") return;
-    setBusyId(item.id);
+    setBusy(true);
+    setError("");
     setNotice("");
-    setErrors((current) => ({ ...current, [item.id]: "" }));
-    const scheduledFor = toDateOnlyString(item.scheduledFor);
-    const snoozedUntil =
-      status === "snoozed" && snoozeDays
-        ? toDateOnlyString(addDays(today, snoozeDays))
-        : null;
     try {
-      let savedReview: RenewalReview;
+      let saved: { task: CancellationTask; subscription: Subscription };
       if (demoMode) {
-        savedReview = {
-          id: item.review?.id ?? crypto.randomUUID(),
-          subscription_id: item.subscription.id,
-          kind: item.kind,
-          scheduled_for: scheduledFor,
-          status,
-          snoozed_until: snoozedUntil,
-          resolved_at: status === "snoozed" ? null : new Date().toISOString(),
+        const previous = tasks.find((task) => task.subscription_id === sub.id);
+        const day = toDateOnlyString(today);
+        saved = {
+          task: {
+            id: previous?.id ?? crypto.randomUUID(),
+            subscription_id: sub.id,
+            status:
+              action === "plan"
+                ? "pending"
+                : action === "confirm"
+                  ? "confirmed"
+                  : "dismissed",
+            deadline: action === "plan" ? deadline : previous!.deadline,
+            confirmed_on: action === "confirm" ? day : null,
+            access_ends_on: action === "confirm" ? accessEnd || null : null,
+          },
+          subscription:
+            action === "confirm"
+              ? {
+                  ...sub,
+                  lifecycle_status: accessEnd > day ? "ending" : "cancelled",
+                  is_active: accessEnd > day,
+                  cancellation_requested_on: day,
+                  cancelled_on: day,
+                  access_ends_on: accessEnd || null,
+                  ends_on: accessEnd || null,
+                }
+              : sub,
         };
       } else {
+        const result = await createClient().rpc("manage_cancellation", {
+          p_subscription_id: sub.id,
+          p_action: action,
+          p_deadline: action === "plan" ? deadline : null,
+          p_access_ends_on: action === "confirm" ? accessEnd || null : null,
+        });
+        if (result.error) throw result.error;
+        saved = result.data;
+      }
+      setTasks((current) => [
+        ...current.filter((task) => task.subscription_id !== sub.id),
+        saved.task,
+      ]);
+      setSubscriptions((current) =>
+        current.map((item) => (item.id === sub.id ? saved.subscription : item)),
+      );
+      if (action === "dismiss")
+        setReviews((current) =>
+          current.filter(
+            (review) =>
+              !(
+                review.subscription_id === sub.id &&
+                review.status === "cancel_planned"
+              ),
+          ),
+        );
+      setPlanning("");
+      setConfirming("");
+      setNotice(
+        action === "plan"
+          ? `${sub.name} is on your cancellation checklist. Charges remain scheduled until you confirm cancellation.`
+          : action === "confirm"
+            ? `${sub.name}: cancellation recorded. No future renewals are expected.`
+            : `${sub.name}: cancellation plan removed. Your subscription is unchanged.`,
+      );
+      if (!demoMode) router.refresh();
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : ((cause as { message?: string })?.message ??
+              "Could not save. Please try again."),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function decide(
+    item: RenewalItem,
+    status: "kept" | "snoozed",
+    days = 1,
+  ) {
+    if (item.kind === "upcoming_renewal") return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    const date = toDateOnlyString(item.scheduledFor);
+    const until =
+      status === "snoozed" ? toDateOnlyString(addDays(today, days)) : null;
+    try {
+      let saved: RenewalReview = {
+        id: item.review?.id ?? crypto.randomUUID(),
+        subscription_id: item.subscription.id,
+        kind: item.kind,
+        scheduled_for: date,
+        status,
+        snoozed_until: until,
+        resolved_at: status === "kept" ? new Date().toISOString() : null,
+      };
+      if (!demoMode) {
         const { data, error } = await createClient().rpc(
           "record_renewal_review",
           {
             p_subscription_id: item.subscription.id,
             p_kind: item.kind,
-            p_scheduled_for: scheduledFor,
+            p_scheduled_for: date,
             p_status: status,
-            p_snoozed_until: snoozedUntil,
+            p_snoozed_until: until,
           },
         );
         if (error) throw error;
-        const record = Array.isArray(data) ? data[0] : data;
-        savedReview = record as RenewalReview;
+        saved = Array.isArray(data) ? data[0] : data;
       }
-
       setReviews((current) => [
         ...current.filter(
           (review) =>
             !(
-              review.subscription_id === item.subscription.id &&
-              review.kind === item.kind &&
-              review.scheduled_for === scheduledFor
+              review.subscription_id === saved.subscription_id &&
+              review.kind === saved.kind &&
+              review.scheduled_for === date
             ),
         ),
-        savedReview,
+        saved,
       ]);
-
-      if (status === "kept" && item.kind === "trial_end") {
+      if (status === "kept" && item.kind === "trial_end")
         setSubscriptions((current) =>
-          current.map((subscription) =>
-            subscription.id === item.subscription.id
-              ? { ...subscription, lifecycle_status: "active", trial_ends_on: null }
-              : subscription,
+          current.map((sub) =>
+            sub.id === item.subscription.id
+              ? { ...sub, lifecycle_status: "active", trial_ends_on: null }
+              : sub,
           ),
         );
-      }
-      if (status === "cancel_planned") {
-        setSubscriptions((current) =>
-          current.map((subscription) =>
-            subscription.id === item.subscription.id
-              ? {
-                  ...subscription,
-                  lifecycle_status: "ending",
-                  cancellation_requested_on: toDateOnlyString(today),
-                  access_ends_on: scheduledFor,
-                  ends_on: scheduledFor,
-                }
-              : subscription,
-          ),
-        );
-      }
       setNotice(
-        status === "snoozed"
-          ? `${item.subscription.name} will return for review in ${snoozeDays} ${snoozeDays === 1 ? "day" : "days"}.`
-          : status === "cancel_planned"
-            ? `Cancellation planned for ${item.subscription.name}. Access is marked to end ${formatShortDate(item.scheduledFor)}.`
-            : `${item.subscription.name} is marked to keep for this renewal.`,
+        status === "kept"
+          ? `${item.subscription.name} marked to keep.`
+          : `Review returns ${until}.`,
       );
-      setSnoozeId(null);
-      setCancelId(null);
+      setSnoozing("");
+      if (!demoMode) router.refresh();
     } catch (cause) {
-      setErrors((current) => ({
-        ...current,
-        [item.id]: cause instanceof Error ? cause.message : "The decision could not be saved.",
-      }));
+      setError(
+        (cause as { message?: string })?.message ??
+          "Could not save your decision.",
+      );
     } finally {
-      setBusyId(null);
+      setBusy(false);
     }
   }
 
@@ -169,182 +279,425 @@ export function RenewalCenter({
       <AppHeader
         userEmail={userEmail}
         demoMode={demoMode}
-        renewalCount={overview.attention.length}
+        renewalCount={attention.count}
       />
       <main className="mx-auto max-w-[1380px] px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
         <Link href="/subscriptions" className={styles.backLink}>
           <ArrowLeft className="size-4" /> Back to calendar
         </Link>
-        <p className={styles.kicker}>Your next 30 days</p>
-        <h1 className={styles.title}>Decide before the charge.</h1>
+        <p className={styles.kicker}>Your subscription check-in</p>
+        <h1 className={styles.title}>Needs attention.</h1>
         <p className={styles.lede}>
-          Routine renewals stay visible. Trials and annual plans wait here until you choose to keep them or plan cancellation.
+          Finish a cancellation, decide on a renewal, then get on with your
+          week.
         </p>
-
         {!schemaReady && (
-          <div className={styles.schemaNotice}>
-            Apply Supabase migration 003 to save renewal decisions. The preview remains available until then.
-          </div>
+          <p className={styles.schemaNotice}>
+            Saving this workflow is unavailable until the app update is
+            finished. Your calendar is still available.
+          </p>
         )}
-
-        <section className={styles.runwayFrame} aria-label="Thirty day renewal runway">
-          <div className={styles.runway}>
-            <div className={styles.runwayHeader}>
-              <strong>Renewal runway</strong>
-              <span>{overview.timeline.length} scheduled</span>
-            </div>
-            <div className={styles.rail} />
-            {overview.timeline.map((item) => {
-              const position = Math.max(0, Math.min(30, item.daysUntil)) / 30;
-              return (
-                <div
-                  key={item.id}
-                  className={styles.marker}
-                  data-decision={item.requiresDecision}
-                  style={{ "--runway-position": position } as React.CSSProperties}
-                  title={`${item.subscription.name}: ${timingLabel(item.daysUntil)}`}
-                >
-                  <span className={styles.markerLabel}>{item.subscription.name}</span>
-                  <span className={styles.markerDot} />
-                </div>
-              );
-            })}
-            <div className={styles.ticks} aria-hidden="true">
-              <span>Today</span><span>7 days</span><span>14 days</span><span>21 days</span><span>30 days</span>
-            </div>
-          </div>
-        </section>
-
+        {demoMode && (
+          <p className={styles.schemaNotice}>
+            Demo changes last until you reload this page. Emails are not sent.
+          </p>
+        )}
         {notice && (
           <p className={styles.notice} role="status">
-            <CheckCircle2 className="size-4" /> {notice}
+            <CheckCircle2 className="size-4 shrink-0" />
+            {notice}
+          </p>
+        )}
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
           </p>
         )}
 
         <div className={styles.contentGrid}>
           <section>
             <div className={styles.sectionHeading}>
-              <h2>Needs a decision</h2>
-              <span>{overview.attention.length} waiting</span>
+              <h2>Follow through</h2>
+              <span>{attention.count} waiting</span>
             </div>
-            {overview.attention.length === 0 ? (
-              <div className={styles.empty}>
-                <div>
-                  <span className={styles.emptyIcon}><CheckCircle2 className="size-6" /></span>
-                  <h3>Nothing waiting on you</h3>
-                  <p>Upcoming charges remain on the runway. A card appears here when a trial or annual renewal needs a decision.</p>
-                </div>
-              </div>
-            ) : (
-              <div className={styles.reviewList}>
-                {overview.attention.map((item) => {
-                  const busy = busyId === item.id;
+            <div className={styles.reviewList}>
+              {attention.pending.map(
+                ({ task, subscription: sub, daysUntil }) => {
+                  const url = providerBillingUrl(sub);
                   return (
-                    <article key={item.id} className={styles.reviewCard}>
+                    <article
+                      key={task.id}
+                      className={`${styles.reviewCard} ${styles.taskCard}`}
+                    >
                       <div className={styles.reviewTop}>
-                        <span className={styles.serviceIcon}>{item.subscription.name.slice(0, 1).toUpperCase()}</span>
                         <div className="min-w-0 flex-1">
-                          <h3>{item.subscription.name}</h3>
-                          <p>{reviewSentence(item)}</p>
+                          <p className={styles.taskLabel}>
+                            Cancellation pending
+                          </p>
+                          <h3>{sub.name}</h3>
+                          <p>
+                            Act by{" "}
+                            {formatShortDate(parseDateOnly(task.deadline))}.
+                            Charges are still expected until you confirm.
+                          </p>
                         </div>
-                        <span className={styles.timing} data-overdue={item.daysUntil < 0}>{timingLabel(item.daysUntil)}</span>
+                        <span
+                          className={styles.timing}
+                          data-overdue={daysUntil < 0}
+                        >
+                          {timingLabel(daysUntil)}
+                        </span>
                       </div>
-
+                      <ol className={styles.checklist}>
+                        <li>
+                          <span>1</span>
+                          {url ? (
+                            <a
+                              href={url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Cancel with the provider{" "}
+                              <ExternalLink className="inline size-3" />
+                            </a>
+                          ) : (
+                            "Cancel on the provider’s website. Add its billing link in the subscription editor."
+                          )}
+                        </li>
+                        <li>
+                          <span>2</span>Return here and record the confirmation.
+                        </li>
+                      </ol>
                       <div className={styles.actions}>
-                        <button className={styles.keepButton} disabled={busy || !schemaReady} onClick={() => recordDecision(item, "kept")}>
-                          {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Keep
+                        <button
+                          className={styles.keepButton}
+                          disabled={busy || !schemaReady}
+                          onClick={() => {
+                            setConfirming(sub.id);
+                            setAccessEnd("");
+                          }}
+                        >
+                          I’ve cancelled with the provider
                         </button>
-                        <button className={styles.cancelButton} disabled={busy || !schemaReady} onClick={() => setCancelId(item.id)}>
-                          <Ban className="size-4" /> Plan cancellation
+                        <button
+                          className={styles.snoozeButton}
+                          disabled={busy || !schemaReady}
+                          onClick={() => cancellation(sub, "dismiss")}
+                        >
+                          Keep subscription
                         </button>
-                        <button className={styles.snoozeButton} disabled={busy || !schemaReady} onClick={() => setSnoozeId(item.id)}>
-                          <Clock3 className="size-4" /> Remind later
+                        <button
+                          className={styles.snoozeButton}
+                          disabled={busy || !schemaReady}
+                          onClick={() => startPlan(sub.id)}
+                        >
+                          Edit deadline
                         </button>
                       </div>
-
-                      {snoozeId === item.id && (
-                        <div className={styles.inlinePanel}>
-                          <p>When should this review return?</p>
+                      {confirming === sub.id && (
+                        <form
+                          className={styles.inlinePanel}
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            void cancellation(sub, "confirm");
+                          }}
+                        >
+                          <p>
+                            Confirm only after the provider has accepted your
+                            cancellation. This app does not cancel it for you.
+                          </p>
+                          <label className={styles.field}>
+                            Access ends (optional)
+                            <input
+                              className="input"
+                              type="date"
+                              min={sub.starts_on}
+                              value={accessEnd}
+                              onChange={(event) =>
+                                setAccessEnd(event.target.value)
+                              }
+                            />
+                          </label>
+                          <p>
+                            Leave blank if you don’t know. Future renewals will
+                            stop in your tracker.
+                          </p>
                           <div className={styles.actions}>
-                            {[1, 3, 7].map((days) => (
-                              <button key={days} className={styles.snoozeButton} onClick={() => recordDecision(item, "snoozed", days)}>
-                                {days === 1 ? "Tomorrow" : `In ${days} days`}
-                              </button>
-                            ))}
+                            <button
+                              className={styles.keepButton}
+                              disabled={busy}
+                            >
+                              Record cancellation
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.snoozeButton}
+                              disabled={busy}
+                              onClick={() => setConfirming("")}
+                            >
+                              Go back
+                            </button>
                           </div>
-                        </div>
+                        </form>
                       )}
-
-                      {cancelId === item.id && (
-                        <div className={styles.inlinePanel}>
-                          <p>Plan cancellation now? Access will be marked to end on {formatShortDate(item.scheduledFor)}. You can adjust it from the subscription later.</p>
-                          <div className={styles.actions}>
-                            <button className={styles.cancelButton} onClick={() => recordDecision(item, "cancel_planned")}>Confirm cancellation plan</button>
-                            <button className={styles.snoozeButton} onClick={() => setCancelId(null)}>Go back</button>
-                          </div>
-                        </div>
-                      )}
-
-                      {errors[item.id] && <p className={styles.error}>{errors[item.id]}</p>}
                     </article>
                   );
-                })}
-              </div>
-            )}
+                },
+              )}
+              {attention.decisions.map((item) => {
+                const due = cancellationDeadline(
+                  item.subscription,
+                  item.scheduledFor,
+                );
+                const days = differenceInCalendarDays(due, today);
+                return (
+                  <article key={item.id} className={styles.reviewCard}>
+                    <div className={styles.reviewTop}>
+                      <div className="min-w-0 flex-1">
+                        <h3>{item.subscription.name}</h3>
+                        <p>
+                          {item.kind === "trial_end" ? "Trial ends" : "Renews"}{" "}
+                          {formatShortDate(item.scheduledFor)} ·{" "}
+                          {formatCad(item.subscription.amount_cents)}
+                        </p>
+                        <p>
+                          Decide by {formatShortDate(due)}
+                          {item.subscription.cancellation_notice_days
+                            ? ` · ${item.subscription.cancellation_notice_days} days’ notice`
+                            : ""}
+                        </p>
+                      </div>
+                      <span className={styles.timing} data-overdue={days < 0}>
+                        {timingLabel(days)}
+                      </span>
+                    </div>
+                    <div className={styles.actions}>
+                      <button
+                        className={styles.keepButton}
+                        disabled={busy || !schemaReady}
+                        onClick={() => decide(item, "kept")}
+                      >
+                        Keep
+                      </button>
+                      <button
+                        className={styles.cancelButton}
+                        disabled={busy || !schemaReady}
+                        onClick={() => startPlan(item.subscription.id)}
+                      >
+                        Plan cancellation
+                      </button>
+                      <button
+                        className={styles.snoozeButton}
+                        disabled={busy || !schemaReady}
+                        onClick={() => setSnoozing(item.id)}
+                      >
+                        Remind later
+                      </button>
+                    </div>
+                    {snoozing === item.id && (
+                      <div className={styles.inlinePanel}>
+                        <p>
+                          Choose when this review returns. Its deadline stays
+                          the same.
+                        </p>
+                        <div className={styles.actions}>
+                          {[1, 3, 7]
+                            .filter((day) => day <= days)
+                            .map((day) => (
+                              <button
+                                key={day}
+                                disabled={busy}
+                                className={styles.snoozeButton}
+                                onClick={() => decide(item, "snoozed", day)}
+                              >
+                                In {day} {day === 1 ? "day" : "days"}
+                              </button>
+                            ))}
+                          {days < 1 && (
+                            <p>
+                              The deadline is today or has passed. Decide now to
+                              avoid another charge.
+                            </p>
+                          )}
+                          <button
+                            className={styles.snoozeButton}
+                            onClick={() => setSnoozing("")}
+                          >
+                            Close
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+              {attention.count === 0 && (
+                <div className={styles.empty}>
+                  <div>
+                    <span className={styles.emptyIcon}>
+                      <CheckCircle2 className="size-6" />
+                    </span>
+                    <h3>Nothing needs your attention</h3>
+                    <p>
+                      No pending cancellations or renewal decisions. Your next
+                      seven days of charges are alongside.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <section
+              ref={planRef}
+              tabIndex={-1}
+              className={`${styles.sideCard} mt-5`}
+            >
+              <h2>Plan a cancellation</h2>
+              <p className="text-sm text-[var(--app-muted)]">
+                Monthly subscriptions belong here too. Pick one to add to your
+                checklist.
+              </p>
+              <label className={styles.field}>
+                Subscription
+                <select
+                  className="input"
+                  disabled={busy || !schemaReady}
+                  value={planning}
+                  onChange={(event) =>
+                    event.target.value
+                      ? startPlan(event.target.value)
+                      : setPlanning("")
+                  }
+                >
+                  <option value="">Choose a subscription</option>
+                  {subscriptions
+                    .filter(
+                      (sub) =>
+                        available.some((item) => item.id === sub.id) ||
+                        sub.id === planning,
+                    )
+                    .map((sub) => (
+                      <option key={sub.id} value={sub.id}>
+                        {sub.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              {planning && (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void cancellation(
+                      subscriptions.find((sub) => sub.id === planning)!,
+                      "plan",
+                    );
+                  }}
+                >
+                  <label className={styles.field}>
+                    Act by
+                    <input
+                      className="input"
+                      type="date"
+                      required
+                      value={deadline}
+                      onChange={(event) => setDeadline(event.target.value)}
+                    />
+                  </label>
+                  <p className="text-xs text-[var(--app-muted)]">
+                    Check the provider’s terms. This saves a task; it does not
+                    stop your subscription.
+                  </p>
+                  <div className={styles.actions}>
+                    <button
+                      className={styles.keepButton}
+                      disabled={busy || !schemaReady}
+                    >
+                      Save cancellation plan
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.snoozeButton}
+                      disabled={busy}
+                      onClick={() => setPlanning("")}
+                    >
+                      Close
+                    </button>
+                  </div>
+                </form>
+              )}
+            </section>
           </section>
 
           <aside className={styles.sideColumn}>
             <section className={styles.sideCard}>
-              <h2>Coming up</h2>
+              <h2>Your next seven days</h2>
+              <p className={styles.weekTotal}>
+                {formatCad(week.total)} <span>scheduled · including tax</span>
+              </p>
               <div className={styles.compactList}>
-                {overview.upcoming.length === 0 ? (
-                  <p className="text-xs font-semibold text-[var(--app-muted)]">No routine renewals in the next 30 days.</p>
-                ) : overview.upcoming.map((item) => (
-                  <div key={item.id} className={styles.compactItem}>
+                {week.occurrences.length === 0 ? (
+                  <p className="text-sm text-[var(--app-muted)]">
+                    No charges scheduled this week.
+                  </p>
+                ) : (
+                  week.occurrences.map((item) => (
+                    <div
+                      key={`${item.subscription.id}:${item.date.toISOString()}`}
+                      className={styles.compactItem}
+                    >
+                      <strong>{item.subscription.name}</strong>
+                      <span>
+                        {formatShortDate(item.date)} ·{" "}
+                        {formatCad(item.subscription.amount_cents)}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+              <Link className={styles.backLink} href="/subscriptions">
+                Open full calendar
+              </Link>
+            </section>
+            <NotificationSettings
+              initial={preferences}
+              userId={userId}
+              demoMode={demoMode}
+              ready={schemaReady && emailReady}
+            />
+            {attention.overview.snoozed.length > 0 && (
+              <section className={styles.sideCard}>
+                <h2>Remind later</h2>
+                {attention.overview.snoozed.map((item) => (
+                  <div className={styles.compactItem} key={item.id}>
                     <strong>{item.subscription.name}</strong>
-                    <span>{timingLabel(item.daysUntil)}</span>
+                    <span>Returns {item.review?.snoozed_until}</span>
                   </div>
                 ))}
-              </div>
-            </section>
-
-            {overview.snoozed.length > 0 && (
-              <section className={styles.sideCard}>
-                <h2>Snoozed</h2>
-                <div className={styles.compactList}>
-                  {overview.snoozed.map((item) => (
-                    <div key={item.id} className={styles.compactItem}>
-                      <strong>{item.subscription.name}</strong>
-                      <span>Returns {item.review?.snoozed_until ? formatShortDate(new Date(`${item.review.snoozed_until}T00:00:00`)) : "soon"}</span>
-                    </div>
-                  ))}
-                </div>
               </section>
             )}
-
-            {overview.resolved.length > 0 && (
+            {tasks.some((task) => task.status === "confirmed") && (
               <section className={styles.sideCard}>
-                <h2>Decided</h2>
-                <div className={styles.compactList}>
-                  {overview.resolved.map((item) => (
-                    <div key={item.id} className={styles.compactItem}>
-                      <strong>{item.subscription.name}</strong>
-                      <span>{item.review?.status === "kept" ? "Kept" : "Cancellation planned"}</span>
+                <h2>Cancellation confirmed</h2>
+                {tasks
+                  .filter((task) => task.status === "confirmed")
+                  .map((task) => (
+                    <div className={styles.compactItem} key={task.id}>
+                      <strong>
+                        {
+                          subscriptions.find(
+                            (sub) => sub.id === task.subscription_id,
+                          )?.name
+                        }
+                      </strong>
+                      <span>
+                        {task.access_ends_on
+                          ? `Access ends ${formatShortDate(parseDateOnly(task.access_ends_on))}`
+                          : "Access end unknown"}
+                      </span>
                     </div>
                   ))}
-                </div>
               </section>
             )}
-
-            <section className={styles.sideCard}>
-              <h2>How this works</h2>
-              <p className="text-xs font-semibold leading-6 text-[var(--app-muted)]">
-                Monthly charges stay informational. Trials and annual renewals require a clear decision, and snoozing only postpones it.
-              </p>
-              <span className="mt-3 inline-flex items-center gap-2 font-mono text-[9px] font-bold uppercase text-[var(--app-link)]">
-                <CalendarCheck2 className="size-4" /> Personal review, not another inbox
-              </span>
-            </section>
           </aside>
         </div>
       </main>

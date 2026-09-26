@@ -13,13 +13,15 @@ import {
 } from "lucide-react";
 import type {
   Account,
+  CancellationTask,
   Category,
   RenewalReview,
   Subscription,
   SubscriptionDraft,
 } from "@/lib/types";
 import { formatMonth } from "@/lib/format";
-import { getOccurrencesInMonth, getRenewalOverview } from "@/lib/subscriptions";
+import { getOccurrencesInMonth } from "@/lib/subscriptions";
+import { getAttention } from "@/lib/attention";
 import { createClient } from "@/lib/supabase/client";
 import { AppHeader } from "@/components/app-header";
 import { Button } from "@/components/ui/button";
@@ -37,6 +39,7 @@ export function SubscriptionDashboard({
   initialCategories,
   initialAccounts,
   initialReviews = [],
+  initialTasks = [],
   userEmail,
   userId,
   demoMode,
@@ -45,6 +48,7 @@ export function SubscriptionDashboard({
   initialCategories: Category[];
   initialAccounts: Account[];
   initialReviews?: RenewalReview[];
+  initialTasks?: CancellationTask[];
   userEmail?: string;
   userId?: string;
   demoMode: boolean;
@@ -98,8 +102,8 @@ export function SubscriptionDashboard({
     [filteredSubscriptions, month],
   );
   const renewalOverview = useMemo(
-    () => getRenewalOverview(subscriptions, initialReviews),
-    [subscriptions, initialReviews],
+    () => getAttention(subscriptions, initialReviews, initialTasks),
+    [subscriptions, initialReviews, initialTasks],
   );
 
   function toggleSet(
@@ -166,6 +170,8 @@ export function SubscriptionDashboard({
         id: draft.id ?? crypto.randomUUID(),
         name: draft.name,
         amount_cents: draft.amount_cents,
+        cancellation_notice_days: draft.cancellation_notice_days ?? 0,
+        billing_url: draft.billing_url ?? null,
         currency: "CAD",
         billing_cycle: draft.billing_cycle,
         billing_day: draft.billing_day,
@@ -226,6 +232,8 @@ export function SubscriptionDashboard({
     const record = {
       name: draft.name,
       amount_cents: draft.amount_cents,
+      cancellation_notice_days: draft.cancellation_notice_days ?? 0,
+      billing_url: draft.billing_url ?? null,
       currency: "CAD",
       billing_cycle: draft.billing_cycle,
       billing_day: draft.billing_day,
@@ -277,7 +285,7 @@ export function SubscriptionDashboard({
       <AppHeader
         userEmail={userEmail}
         demoMode={demoMode}
-        renewalCount={renewalOverview.attention.length}
+        renewalCount={renewalOverview.count}
       />
 
       <main className="mx-auto max-w-[1540px] px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
@@ -313,18 +321,17 @@ export function SubscriptionDashboard({
           </div>
         </div>
 
-        {renewalOverview.attention.length > 0 && (
+        {renewalOverview.count > 0 && (
           <Link href="/subscriptions/renewals" className={styles.attentionStrip}>
             <span className={styles.attentionIcon}>
               <CalendarClock className="size-5" />
             </span>
             <span className="min-w-0 flex-1">
               <strong>
-                {renewalOverview.attention.length} renewal{" "}
-                {renewalOverview.attention.length === 1 ? "decision" : "decisions"} waiting
+                {renewalOverview.count} {renewalOverview.count === 1 ? "item needs" : "items need"} attention
               </strong>
               <span>
-                {renewalOverview.attention[0]?.subscription.name} is next · review before the charge
+                {renewalOverview.pending[0]?.subscription.name ?? renewalOverview.decisions[0]?.subscription.name} · {renewalOverview.pending.length ? "cancellation still needs confirmation" : "review before the charge"}
               </span>
             </span>
             <span className={styles.attentionAction}>

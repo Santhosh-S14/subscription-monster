@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(23);
 
 insert into auth.users (
   id,
@@ -133,6 +133,40 @@ select throws_ok(
   null,
   'a user cannot review another user subscription'
 );
+
+select throws_ok(
+  $$select public.manage_cancellation('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'plan', current_date)$$,
+  '42501', null, 'cannot plan another user subscription cancellation'
+);
+select throws_ok(
+  $$select * from public.reminder_deliveries$$,
+  '42501', null, 'email outbox is inaccessible to authenticated clients'
+);
+
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
+select lives_ok(
+  $$select public.manage_cancellation('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'plan', current_date)$$,
+  'owner can plan cancellation'
+);
+select is((select lifecycle_status from public.subscriptions where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 'active', 'planning does not stop charges');
+select is((select count(*) from public.cancellation_tasks where status = 'pending'), 1::bigint, 'plan persists as one pending task');
+select lives_ok(
+  $$select public.manage_cancellation('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'dismiss')$$,
+  'owner can keep the subscription'
+);
+select is((select lifecycle_status from public.subscriptions where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 'active', 'dismissing leaves subscription active');
+select lives_ok(
+  $$select public.manage_cancellation('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'plan', current_date)$$,
+  'can plan again without creating duplicate tasks'
+);
+select lives_ok(
+  $$select public.manage_cancellation('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'confirm')$$,
+  'owner can confirm provider cancellation with unknown access end'
+);
+select is((select lifecycle_status from public.subscriptions where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 'cancelled', 'confirmed cancellation stops renewals');
+select is((select status from public.cancellation_tasks limit 1), 'confirmed', 'confirmation completes task atomically');
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+select is((select count(*) from public.cancellation_tasks), 0::bigint, 'another user cannot read cancellation tasks');
 
 select * from finish();
 rollback;

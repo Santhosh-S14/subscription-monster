@@ -12,10 +12,12 @@ export function AppHeader({
   userEmail,
   demoMode,
   renewalCount = 0,
+  compact = false,
 }: {
   userEmail?: string;
   demoMode: boolean;
   renewalCount?: number;
+  compact?: boolean;
 }) {
   const pathname = usePathname();
 
@@ -26,8 +28,8 @@ export function AppHeader({
 
   return (
     <header className={styles.header}>
-      <div className="mx-auto flex max-w-[1540px] items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-        <Link href="/subscriptions" aria-label="Open subscription calendar">
+      <div className={`mx-auto flex max-w-[1540px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 ${compact ? "py-2.5" : "py-4"}`}>
+        <Link href="/subscriptions" aria-label="Open subscriptions">
           <BrandMark compact inverse />
         </Link>
         <div className="flex items-center gap-2 sm:gap-3">

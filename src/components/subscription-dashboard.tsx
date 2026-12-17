@@ -2,13 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { addMonths, startOfMonth } from "date-fns";
+import { startOfDay, startOfMonth } from "date-fns";
 import {
   ArrowRight,
   CalendarClock,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
   Plus,
 } from "lucide-react";
 import type {
@@ -18,16 +15,15 @@ import type {
   Subscription,
   SubscriptionDraft,
 } from "@/lib/types";
-import { formatMonth } from "@/lib/format";
-import { getOccurrencesInMonth, getRenewalOverview } from "@/lib/subscriptions";
+import { getRenewalOverview } from "@/lib/subscriptions";
 import { createClient } from "@/lib/supabase/client";
 import { AppHeader } from "@/components/app-header";
 import { Button } from "@/components/ui/button";
 import { ViewToggle, type ViewMode } from "@/components/view-toggle";
-import { CalendarView } from "@/components/calendar-view";
 import { ListView } from "@/components/list-view";
-import { SidebarSummary } from "@/components/sidebar-summary";
+import { SubscriptionList } from "@/components/subscription-list";
 import { SubscriptionForm } from "@/components/subscription-form";
+import { MonthOverview } from "@/components/month-overview";
 import styles from "@/components/subscription-dashboard.module.css";
 
 const categoryColors = ["#8B9BFF", "#73C7A2", "#FF9C92", "#F2C66D", "#C99BEA"];
@@ -53,15 +49,12 @@ export function SubscriptionDashboard({
   const [categories, setCategories] = useState(initialCategories);
   const [accounts, setAccounts] = useState(initialAccounts);
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
-  const [view, setView] = useState<ViewMode>("calendar");
-  const [selectedCategories, setSelectedCategories] = useState(
-    () => new Set(initialCategories.map((item) => item.id)),
-  );
-  const [selectedAccounts, setSelectedAccounts] = useState(
-    () => new Set(initialAccounts.map((item) => item.id)),
-  );
+  const [view, setView] = useState<ViewMode>("month");
+  const monthView = view === "month";
+  const listView = view === "list";
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Subscription | null>(null);
+  const [today] = useState(() => startOfDay(new Date()));
 
   useEffect(() => {
     if (demoMode || !userId) return;
@@ -73,51 +66,23 @@ export function SubscriptionDashboard({
       .neq("timezone", timezone);
   }, [demoMode, userId]);
 
-  const filteredSubscriptions = useMemo(
+  const activeSubscriptions = useMemo(
     () =>
       subscriptions.filter(
         (subscription) =>
           subscription.is_active &&
-          subscription.lifecycle_status !== "cancelled" &&
-          selectedCategories.has(subscription.category_id) &&
-          selectedAccounts.has(subscription.account_id),
+          subscription.lifecycle_status !== "cancelled",
       ),
-    [subscriptions, selectedCategories, selectedAccounts],
+    [subscriptions],
   );
   const cancelledSubscriptions = useMemo(
     () => subscriptions.filter((subscription) => subscription.lifecycle_status === "cancelled"),
     [subscriptions],
   );
-  const occurrences = useMemo(
-    () =>
-      getOccurrencesInMonth(
-        filteredSubscriptions,
-        month.getFullYear(),
-        month.getMonth(),
-      ),
-    [filteredSubscriptions, month],
-  );
   const renewalOverview = useMemo(
-    () => getRenewalOverview(subscriptions, initialReviews),
-    [subscriptions, initialReviews],
+    () => getRenewalOverview(subscriptions, initialReviews, today),
+    [subscriptions, initialReviews, today],
   );
-
-  function toggleSet(
-    setter: React.Dispatch<React.SetStateAction<Set<string>>>,
-    id: string,
-  ) {
-    setter((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  function resetFilters() {
-    setSelectedCategories(new Set(categories.map((item) => item.id)));
-    setSelectedAccounts(new Set(accounts.map((item) => item.id)));
-  }
 
   function openCreate() {
     setEditing(null);
@@ -149,7 +114,6 @@ export function SubscriptionDashboard({
           color: categoryColors[categories.length % categoryColors.length],
         };
         setCategories((current) => [...current, category]);
-        setSelectedCategories((current) => new Set(current).add(category.id));
         categoryId = category.id;
       }
       if (draft.new_account_name) {
@@ -158,7 +122,6 @@ export function SubscriptionDashboard({
           name: draft.new_account_name,
         };
         setAccounts((current) => [...current, account]);
-        setSelectedAccounts((current) => new Set(current).add(account.id));
         accountId = account.id;
       }
 
@@ -207,7 +170,6 @@ export function SubscriptionDashboard({
       if (error) throw error;
       const category = data as Category;
       setCategories((current) => [...current, category]);
-      setSelectedCategories((current) => new Set(current).add(category.id));
       categoryId = category.id;
     }
     if (draft.new_account_name) {
@@ -219,7 +181,6 @@ export function SubscriptionDashboard({
       if (error) throw error;
       const account = data as Account;
       setAccounts((current) => [...current, account]);
-      setSelectedAccounts((current) => new Set(current).add(account.id));
       accountId = account.id;
     }
 
@@ -273,36 +234,62 @@ export function SubscriptionDashboard({
   }
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-billing-view={monthView || listView}>
       <AppHeader
         userEmail={userEmail}
         demoMode={demoMode}
         renewalCount={renewalOverview.attention.length}
+        compact={monthView || listView}
       />
 
-      <main className="mx-auto max-w-[1540px] px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
+      {monthView ? (
+        <MonthOverview
+          subscriptions={subscriptions}
+          categories={categories}
+          accounts={accounts}
+          attention={renewalOverview.attention}
+          month={month}
+          today={today}
+          demoMode={demoMode}
+          onMonthChange={setMonth}
+          onViewChange={setView}
+          onAdd={openCreate}
+          onEdit={openEdit}
+        />
+      ) : listView ? (
+        <SubscriptionList
+          subscriptions={activeSubscriptions}
+          categories={categories}
+          accounts={accounts}
+          today={today}
+          demoMode={demoMode}
+          onViewChange={setView}
+          onAdd={openCreate}
+          onEdit={openEdit}
+        />
+      ) : <main className="mx-auto max-w-[1540px] px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
         {demoMode && (
           <div className={styles.demoBanner}>
             <p>
-              <strong>This is your working local calendar.</strong> Add Supabase
+              <strong>You’re viewing the local demo.</strong> Add Supabase
               credentials when you are ready for login and cloud sync.
             </p>
-            <a href="/login" className="shrink-0 font-extrabold underline underline-offset-4">
+            <Link href="/login" className="shrink-0 font-extrabold underline underline-offset-4">
               Connect Supabase
-            </a>
+            </Link>
           </div>
         )}
 
         <div className="mb-6 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div>
             <p className={styles.kicker}>
-              Your recurring calendar
+              Manage recurring charges
             </p>
             <h1 className={styles.title}>
               Subscriptions
             </h1>
             <p className="mt-2 max-w-xl text-sm font-medium leading-6 text-[var(--app-muted)]">
-              What has landed, what is next, and what the month costs.
+              Browse subscriptions and update their billing details.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -333,103 +320,14 @@ export function SubscriptionDashboard({
           </Link>
         )}
 
-        <div
-          className={
-            view === "history"
-              ? "grid gap-5"
-              : "grid gap-5 lg:grid-cols-[minmax(0,1fr)_310px]"
-          }
-        >
-          <section className="min-w-0">
-            {view !== "history" && <div className={styles.monthNav}>
-              <button
-                type="button"
-                onClick={() => setMonth((value) => addMonths(value, -1))}
-                className={styles.monthArrow}
-                aria-label="Previous month"
-              >
-                <ChevronLeft className="size-5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setMonth(startOfMonth(new Date()))}
-                className={styles.monthTitle}
-                title="Return to current month"
-              >
-                <span>Billing calendar</span>
-                {formatMonth(month)}
-              </button>
-              <button
-                type="button"
-                onClick={() => setMonth((value) => addMonths(value, 1))}
-                className={styles.monthArrow}
-                aria-label="Next month"
-              >
-                <ChevronRight className="size-5" />
-              </button>
-            </div>}
-
-            {view === "history" ? (
-              <ListView
-                subscriptions={cancelledSubscriptions}
-                categories={categories}
-                accounts={accounts}
-                onEdit={openEdit}
-                variant="history"
-              />
-            ) : filteredSubscriptions.length === 0 ? (
-              <div className={styles.emptyState}>
-                <div>
-                  <div className={styles.emptyIcon}>
-                    <CalendarDays className="size-6" />
-                  </div>
-                  <h2 className={styles.emptyTitle}>Your calendar is clear</h2>
-                  <p className="mx-auto mt-2 max-w-sm text-sm text-[var(--app-muted)]">
-                    Reset your filters, or add the first recurring charge you
-                    want to keep an eye on.
-                  </p>
-                  <Button className="mt-5" onClick={openCreate}>
-                    <Plus className="size-4" /> Add subscription
-                  </Button>
-                </div>
-              </div>
-            ) : view === "calendar" ? (
-              <div className="overflow-x-auto pb-2">
-                <div className="min-w-[760px]">
-                  <CalendarView
-                    month={month}
-                    occurrences={occurrences}
-                    categories={categories}
-                    onEdit={openEdit}
-                  />
-                </div>
-              </div>
-            ) : (
-              <ListView
-                subscriptions={filteredSubscriptions}
-                categories={categories}
-                accounts={accounts}
-                onEdit={openEdit}
-              />
-            )}
-          </section>
-
-          {view !== "history" && (
-            <SidebarSummary
-              month={month}
-              filteredSubscriptions={filteredSubscriptions}
-              allSubscriptions={subscriptions}
-              categories={categories}
-              accounts={accounts}
-              selectedCategories={selectedCategories}
-              selectedAccounts={selectedAccounts}
-              onToggleCategory={(id) => toggleSet(setSelectedCategories, id)}
-              onToggleAccount={(id) => toggleSet(setSelectedAccounts, id)}
-              onReset={resetFilters}
-            />
-          )}
-        </div>
-      </main>
+        <ListView
+          subscriptions={cancelledSubscriptions}
+          categories={categories}
+          accounts={accounts}
+          onEdit={openEdit}
+          variant="history"
+        />
+      </main>}
 
       {formOpen && (
         <SubscriptionForm

@@ -9,6 +9,24 @@
   font-family: "Aptos", "Trebuchet MS", sans-serif;
 }
 
+.shell[data-billing-view="true"] {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.shell[data-billing-view="true"] > header { flex: none; }
+
+@media (min-height: 561px) {
+  :global(html):has(.shell[data-billing-view="true"]) { overflow: hidden; }
+}
+
+@media (max-height: 560px) {
+  .shell[data-billing-view="true"] { height: auto; min-height: 100dvh; overflow: visible; }
+}
+
 .header {
   position: relative;
   z-index: 20;

@@ -1,0 +1,31 @@
+.canvas {
+  --paper: #f9fbfd;
+  --canvas: #e7edf5;
+  --ink: #15273b;
+  --muted: #4f6176;
+  --line: #cbd6e2;
+  --blue: #294eac;
+  --blue-wash: #e4ecfa;
+  --amber: #7a3c0a;
+  --amber-wash: #ffedcf;
+  --green: #23624c;
+  --display: "Aptos Display", "Trebuchet MS", sans-serif;
+  --workspace-gutter: max(16px, calc((100% - 1192px) / 2));
+  color: var(--ink);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 39px, color-mix(in srgb, var(--line) 35%, transparent) 39px 40px),
+    var(--canvas);
+}
+
+:global(html[data-theme="dark"]) .canvas {
+  --paper: #1a2533;
+  --canvas: #131c28;
+  --ink: #edf3fa;
+  --muted: #aabbd0;
+  --line: #3a4b60;
+  --blue: #a9c1ff;
+  --blue-wash: #263c61;
+  --amber: #ffda9b;
+  --amber-wash: #3e2d21;
+  --green: #9bdfbd;
+}

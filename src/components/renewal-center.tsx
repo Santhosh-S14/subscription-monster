@@ -6,7 +6,6 @@ import { addDays } from "date-fns";
 import {
   ArrowLeft,
   Ban,
-  CalendarCheck2,
   Check,
   CheckCircle2,
   Clock3,
@@ -26,19 +25,42 @@ import type {
   Subscription,
 } from "@/lib/types";
 import styles from "@/components/renewal-center.module.css";
+import theme from "@/components/billing-workspace.module.css";
 
 function timingLabel(daysUntil: number) {
-  if (daysUntil < 0) return `${Math.abs(daysUntil)}d overdue`;
+  if (daysUntil < 0) return `${Math.abs(daysUntil)} days overdue`;
   if (daysUntil === 0) return "Today";
   if (daysUntil === 1) return "Tomorrow";
   return `In ${daysUntil} days`;
 }
 
-function reviewSentence(item: RenewalItem) {
-  if (item.kind === "trial_end") {
-    return `Your trial ends ${formatShortDate(item.scheduledFor)} and may convert at ${formatCad(item.subscription.amount_cents)}.`;
-  }
-  return `${formatCad(item.subscription.amount_cents)} renews on ${formatShortDate(item.scheduledFor)}.`;
+const runwayRanges = [[0, 7], [8, 14], [15, 21], [22, 30]] as const;
+
+function RenewalRunway({ timeline, attention }: { timeline: RenewalItem[]; attention: RenewalItem[] }) {
+  const scheduled = timeline.filter((item) => item.daysUntil >= 0);
+  const pendingIds = new Set(attention.map((item) => item.id));
+
+  return (
+    <section className={styles.sideCard} aria-labelledby="renewal-runway-heading">
+      <header className={styles.panelHeading}>
+        <h2 id="renewal-runway-heading">Renewal runway</h2>
+        <span>Next 30 days</span>
+      </header>
+      <ul className={styles.runway}>
+        {runwayRanges.map(([start, end]) => {
+          const items = scheduled.filter((item) => item.daysUntil >= start && item.daysUntil <= end);
+          const pending = items.filter((item) => pendingIds.has(item.id)).length;
+          return (
+            <li key={start} data-pending={pending > 0} data-scheduled={items.length > 0}>
+              <span>{start}–{end} days</span>
+              <strong>{items.length}<span className="sr-only"> scheduled</span></strong>
+              <span className={styles.runwayPending}>{pending > 0 ? `${pending} to review` : ""}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
 }
 
 export function RenewalCenter({
@@ -170,50 +192,24 @@ export function RenewalCenter({
         userEmail={userEmail}
         demoMode={demoMode}
         renewalCount={overview.attention.length}
+        compact
       />
-      <main className="mx-auto max-w-[1380px] px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
-        <Link href="/subscriptions" className={styles.backLink}>
-          <ArrowLeft className="size-4" /> Back to calendar
-        </Link>
-        <p className={styles.kicker}>Your next 30 days</p>
-        <h1 className={styles.title}>Decide before the charge.</h1>
-        <p className={styles.lede}>
-          Routine renewals stay visible. Trials and annual plans wait here until you choose to keep them or plan cancellation.
-        </p>
+      <main className={`${theme.canvas} ${styles.workspace}`}>
+        <header className={styles.toolbar}>
+          <div className={styles.pageTitle}>
+            <h1>Renewals</h1>
+            {demoMode && <span>Demo</span>}
+          </div>
+          <Link href="/subscriptions" className={styles.backLink}>
+            <ArrowLeft className="size-4" aria-hidden="true" /> Back to monthly
+          </Link>
+        </header>
 
         {!schemaReady && (
           <div className={styles.schemaNotice}>
             Apply Supabase migration 003 to save renewal decisions. The preview remains available until then.
           </div>
         )}
-
-        <section className={styles.runwayFrame} aria-label="Thirty day renewal runway">
-          <div className={styles.runway}>
-            <div className={styles.runwayHeader}>
-              <strong>Renewal runway</strong>
-              <span>{overview.timeline.length} scheduled</span>
-            </div>
-            <div className={styles.rail} />
-            {overview.timeline.map((item) => {
-              const position = Math.max(0, Math.min(30, item.daysUntil)) / 30;
-              return (
-                <div
-                  key={item.id}
-                  className={styles.marker}
-                  data-decision={item.requiresDecision}
-                  style={{ "--runway-position": position } as React.CSSProperties}
-                  title={`${item.subscription.name}: ${timingLabel(item.daysUntil)}`}
-                >
-                  <span className={styles.markerLabel}>{item.subscription.name}</span>
-                  <span className={styles.markerDot} />
-                </div>
-              );
-            })}
-            <div className={styles.ticks} aria-hidden="true">
-              <span>Today</span><span>7 days</span><span>14 days</span><span>21 days</span><span>30 days</span>
-            </div>
-          </div>
-        </section>
 
         {notice && (
           <p className={styles.notice} role="status">
@@ -222,43 +218,48 @@ export function RenewalCenter({
         )}
 
         <div className={styles.contentGrid}>
-          <section>
+          <section className={styles.decisionPanel} data-pending={overview.attention.length > 0} aria-labelledby="renewal-decisions-heading">
             <div className={styles.sectionHeading}>
-              <h2>Needs a decision</h2>
+              <h2 id="renewal-decisions-heading">Needs a decision</h2>
               <span>{overview.attention.length} waiting</span>
             </div>
             {overview.attention.length === 0 ? (
               <div className={styles.empty}>
-                <div>
-                  <span className={styles.emptyIcon}><CheckCircle2 className="size-6" /></span>
-                  <h3>Nothing waiting on you</h3>
-                  <p>Upcoming charges remain on the runway. A card appears here when a trial or annual renewal needs a decision.</p>
-                </div>
+                <CheckCircle2 className="size-5" aria-hidden="true" />
+                <p>You’re caught up. No renewal decisions are waiting.</p>
               </div>
             ) : (
               <div className={styles.reviewList}>
                 {overview.attention.map((item) => {
                   const busy = busyId === item.id;
                   return (
-                    <article key={item.id} className={styles.reviewCard}>
+                    <article key={item.id} id={`review-${item.subscription.id}`} tabIndex={-1} className={styles.reviewCard}>
                       <div className={styles.reviewTop}>
-                        <span className={styles.serviceIcon}>{item.subscription.name.slice(0, 1).toUpperCase()}</span>
-                        <div className="min-w-0 flex-1">
+                        <span className={styles.serviceIcon} aria-hidden="true">{item.subscription.name.slice(0, 2).toUpperCase()}</span>
+                        <div className={styles.reviewIdentity}>
                           <h3>{item.subscription.name}</h3>
-                          <p>{reviewSentence(item)}</p>
+                          <p>
+                            {item.kind === "trial_end" ? "Trial ends" : "Renews"}{" "}
+                            <time dateTime={toDateOnlyString(item.scheduledFor)}>{formatShortDate(item.scheduledFor)}</time>
+                          </p>
                         </div>
-                        <span className={styles.timing} data-overdue={item.daysUntil < 0}>{timingLabel(item.daysUntil)}</span>
+                        <div className={styles.reviewAmount}>
+                          <strong>{formatCad(item.subscription.amount_cents)}</strong>
+                          <span className={styles.timing} data-overdue={item.daysUntil < 0}>
+                            {item.kind === "trial_end" ? "After trial · " : ""}{timingLabel(item.daysUntil)}
+                          </span>
+                        </div>
                       </div>
 
                       <div className={styles.actions}>
                         <button className={styles.keepButton} disabled={busy || !schemaReady} onClick={() => recordDecision(item, "kept")}>
                           {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Keep
                         </button>
-                        <button className={styles.cancelButton} disabled={busy || !schemaReady} onClick={() => setCancelId(item.id)}>
-                          <Ban className="size-4" /> Plan cancellation
+                        <button className={styles.snoozeButton} disabled={busy || !schemaReady} aria-expanded={snoozeId === item.id} onClick={() => { setSnoozeId(snoozeId === item.id ? null : item.id); setCancelId(null); }}>
+                          <Clock3 className="size-4" /> Remind me
                         </button>
-                        <button className={styles.snoozeButton} disabled={busy || !schemaReady} onClick={() => setSnoozeId(item.id)}>
-                          <Clock3 className="size-4" /> Remind later
+                        <button className={styles.cancelButton} disabled={busy || !schemaReady} aria-expanded={cancelId === item.id} onClick={() => { setCancelId(cancelId === item.id ? null : item.id); setSnoozeId(null); }}>
+                          <Ban className="size-4" /> Plan cancellation
                         </button>
                       </div>
 
@@ -267,7 +268,7 @@ export function RenewalCenter({
                           <p>When should this review return?</p>
                           <div className={styles.actions}>
                             {[1, 3, 7].map((days) => (
-                              <button key={days} className={styles.snoozeButton} onClick={() => recordDecision(item, "snoozed", days)}>
+                              <button key={days} className={styles.snoozeButton} disabled={busy} onClick={() => recordDecision(item, "snoozed", days)}>
                                 {days === 1 ? "Tomorrow" : `In ${days} days`}
                               </button>
                             ))}
@@ -279,13 +280,13 @@ export function RenewalCenter({
                         <div className={styles.inlinePanel}>
                           <p>Plan cancellation now? Access will be marked to end on {formatShortDate(item.scheduledFor)}. You can adjust it from the subscription later.</p>
                           <div className={styles.actions}>
-                            <button className={styles.cancelButton} onClick={() => recordDecision(item, "cancel_planned")}>Confirm cancellation plan</button>
+                            <button className={styles.cancelButton} disabled={busy} onClick={() => recordDecision(item, "cancel_planned")}>Confirm cancellation plan</button>
                             <button className={styles.snoozeButton} onClick={() => setCancelId(null)}>Go back</button>
                           </div>
                         </div>
                       )}
 
-                      {errors[item.id] && <p className={styles.error}>{errors[item.id]}</p>}
+                      {errors[item.id] && <p className={styles.error} role="alert">{errors[item.id]}</p>}
                     </article>
                   );
                 })}
@@ -294,15 +295,23 @@ export function RenewalCenter({
           </section>
 
           <aside className={styles.sideColumn}>
+            <RenewalRunway timeline={overview.timeline} attention={overview.attention} />
+
             <section className={styles.sideCard}>
-              <h2>Coming up</h2>
+              <header className={styles.panelHeading}>
+                <h2>Upcoming charges</h2>
+                <span>{overview.upcoming.length} scheduled</span>
+              </header>
               <div className={styles.compactList}>
                 {overview.upcoming.length === 0 ? (
-                  <p className="text-xs font-semibold text-[var(--app-muted)]">No routine renewals in the next 30 days.</p>
+                  <p>No routine renewals in the next 30 days.</p>
                 ) : overview.upcoming.map((item) => (
                   <div key={item.id} className={styles.compactItem}>
+                    <time dateTime={toDateOnlyString(item.scheduledFor)}>
+                      {formatShortDate(item.scheduledFor)}
+                    </time>
                     <strong>{item.subscription.name}</strong>
-                    <span>{timingLabel(item.daysUntil)}</span>
+                    <span>{formatCad(item.subscription.amount_cents)}</span>
                   </div>
                 ))}
               </div>
@@ -310,7 +319,7 @@ export function RenewalCenter({
 
             {overview.snoozed.length > 0 && (
               <section className={styles.sideCard}>
-                <h2>Snoozed</h2>
+                <header className={styles.panelHeading}><h2>Snoozed</h2></header>
                 <div className={styles.compactList}>
                   {overview.snoozed.map((item) => (
                     <div key={item.id} className={styles.compactItem}>
@@ -324,7 +333,7 @@ export function RenewalCenter({
 
             {overview.resolved.length > 0 && (
               <section className={styles.sideCard}>
-                <h2>Decided</h2>
+                <header className={styles.panelHeading}><h2>Decided</h2></header>
                 <div className={styles.compactList}>
                   {overview.resolved.map((item) => (
                     <div key={item.id} className={styles.compactItem}>
@@ -336,15 +345,6 @@ export function RenewalCenter({
               </section>
             )}
 
-            <section className={styles.sideCard}>
-              <h2>How this works</h2>
-              <p className="text-xs font-semibold leading-6 text-[var(--app-muted)]">
-                Monthly charges stay informational. Trials and annual renewals require a clear decision, and snoozing only postpones it.
-              </p>
-              <span className="mt-3 inline-flex items-center gap-2 font-mono text-[9px] font-bold uppercase text-[var(--app-link)]">
-                <CalendarCheck2 className="size-4" /> Personal review, not another inbox
-              </span>
-            </section>
           </aside>
         </div>
       </main>

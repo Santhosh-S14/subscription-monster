@@ -29,9 +29,13 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
+  const isPublicPrototypeAlias =
+    /^\/subscriptions\/[1-5](?:\/renewals)?\/?$/.test(path) ||
+    /^\/renewals\/[1-5]\/?$/.test(path);
 
   if (
     !user &&
+    !isPublicPrototypeAlias &&
     (path.startsWith("/subscriptions") || path.startsWith("/update-password"))
   ) {
     return NextResponse.redirect(new URL("/login", request.url));

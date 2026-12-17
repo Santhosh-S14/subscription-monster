@@ -150,6 +150,7 @@ export function getOccurrenceInMonth(
     : null;
 
   if (isBefore(date, startsOn)) return null;
+  if (subscription.lifecycle_status === "trial" && subscription.trial_ends_on && isBefore(date, parseDateOnly(subscription.trial_ends_on))) return null;
   if (endsOn && isAfter(date, endsOn)) return null;
 
   return date;
@@ -283,7 +284,7 @@ export function getRenewalItems(
     if (subscription.lifecycle_status === "trial" && subscription.trial_ends_on) {
       const scheduledFor = parseDateOnly(subscription.trial_ends_on);
       const daysUntil = differenceInCalendarDays(scheduledFor, comparisonDay);
-      if (daysUntil > horizonDays) return [];
+      if (daysUntil - (subscription.cancellation_notice_days ?? 0) > horizonDays) return [];
       const kind = "trial_end" as const;
       return [
         {
@@ -301,7 +302,7 @@ export function getRenewalItems(
     const scheduledFor = getNextChargeDate(subscription, comparisonDay);
     if (!scheduledFor) return [];
     const daysUntil = differenceInCalendarDays(scheduledFor, comparisonDay);
-    if (daysUntil < 0 || daysUntil > horizonDays) return [];
+    if (daysUntil < 0 || daysUntil - (subscription.cancellation_notice_days ?? 0) > horizonDays) return [];
     const kind = subscription.review_before_renewal
       ? ("annual_renewal" as const)
       : ("upcoming_renewal" as const);

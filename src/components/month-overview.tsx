@@ -2,8 +2,8 @@ import Link from "next/link";
 import { addMonths, isSameDay, isSameMonth, startOfMonth } from "date-fns";
 import { ArrowRight, ArrowDown, ArrowUp, CalendarClock, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { formatCad, formatMonth, formatShortDate } from "@/lib/format";
-import { computeMonthSummary, toDateOnlyString } from "@/lib/subscriptions";
-import type { Account, Category, RenewalItem, Subscription } from "@/lib/types";
+import { computeMonthSummary, parseDateOnly, toDateOnlyString } from "@/lib/subscriptions";
+import type { Account, CancellationTask, Category, RenewalItem, Subscription } from "@/lib/types";
 import { ViewToggle, type ViewMode } from "@/components/view-toggle";
 import { ReceiptRow } from "@/components/receipt-row";
 import styles from "@/components/month-overview.module.css";
@@ -16,6 +16,7 @@ export function MonthOverview({
   categories,
   accounts,
   attention,
+  pending,
   month,
   today,
   demoMode,
@@ -28,6 +29,7 @@ export function MonthOverview({
   categories: Category[];
   accounts: Account[];
   attention: RenewalItem[];
+  pending: { subscription: Subscription; task: CancellationTask }[];
   month: Date;
   today: Date;
   demoMode: boolean;
@@ -50,6 +52,9 @@ export function MonthOverview({
     ? attention
     : attention.filter((item) => isSameMonth(item.scheduledFor, month));
   const nextReview = visibleAttention[0];
+  const nextCancellation = pending.find(({ task }) =>
+    isCurrentMonth || isSameMonth(parseDateOnly(task.deadline), month),
+  );
 
   return (
     <main className={`${theme.canvas} ${styles.workspace}`}>
@@ -113,6 +118,16 @@ export function MonthOverview({
             </details>
           </div>
 
+          {nextCancellation && (
+            <Link href={`/subscriptions/renewals#review-${nextCancellation.subscription.id}`} className={styles.review}>
+              <span className={styles.reviewMark}><CalendarClock size={20} aria-hidden="true" /></span>
+              <span className={styles.reviewText}>
+                <strong>Review cancellation</strong>
+                <span>{nextCancellation.subscription.name} · {formatShortDate(parseDateOnly(nextCancellation.task.deadline))}</span>
+              </span>
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          )}
           {nextReview && (
             <Link href={`/subscriptions/renewals#review-${nextReview.subscription.id}`} className={styles.review}>
               <span className={styles.reviewMark}><CalendarClock size={20} aria-hidden="true" /></span>

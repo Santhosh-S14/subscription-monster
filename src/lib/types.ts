@@ -37,6 +37,8 @@ export type Subscription = {
   website_url: string | null;
   icon_url: string | null;
   is_active: boolean;
+  cancellation_notice_days?: number;
+  billing_url?: string | null;
 };
 
 export type SubscriptionDraft = Omit<Subscription, "id" | "currency"> & {
@@ -70,4 +72,18 @@ export type RenewalItem = {
   daysUntil: number;
   requiresDecision: boolean;
   review: RenewalReview | null;
+};
+
+export type CancellationTask = {
+  id: string;
+  subscription_id: string;
+  status: "pending" | "confirmed" | "dismissed";
+  deadline: string;
+  confirmed_on: string | null;
+  access_ends_on: string | null;
+};
+
+export type NotificationPreferences = {
+  weekly_email_enabled: boolean;
+  deadline_email_enabled: boolean;
 };

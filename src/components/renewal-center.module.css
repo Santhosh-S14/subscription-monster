@@ -252,6 +252,34 @@
   outline-offset: 2px;
 }
 
+.formCard {
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.formCard h2 {
+  margin-bottom: 8px;
+  font: 770 19px/1.15 var(--display);
+  letter-spacing: -.025em;
+}
+
+.formCard .compactList { padding: 0; }
+.formCard p:not([role]) { color: var(--muted); }
+.field { display: grid; gap: 5px; margin: 10px 0; font-size: 13px; font-weight: 700; }
+.field :is(input, select) { background: var(--paper); color: var(--ink); border-color: var(--line); }
+.checklist { display: grid; gap: 6px; margin-top: 10px; font-size: 13px; }
+.checklist li { display: flex; gap: 8px; align-items: baseline; }
+.checklist li > span { color: var(--muted); font-family: var(--font-app-mono); }
+.checklist a { color: var(--blue); text-decoration: underline; }
+.reviewCard .taskLabel { color: var(--amber); font-weight: 750; }
+.weekTotal { font: 720 16px/1.4 var(--font-app-mono); }
+.weekTotal span { font: 600 12px/1.4 var(--font-app-sans); }
+.preference { display: flex; align-items: center; gap: 8px; min-height: 38px; font-size: 14px; }
+.preference input { accent-color: var(--blue); }
+
 @media (max-width: 760px) {
   .toolbar { padding: 10px 0; }
   .contentGrid { grid-template-columns: minmax(0, 1fr); gap: 10px; }

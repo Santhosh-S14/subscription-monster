@@ -67,12 +67,27 @@ export function SubscriptionForm({
   const [newCategory, setNewCategory] = useState("");
   const [newAccount, setNewAccount] = useState("");
   const [saving, setSaving] = useState(false);
+  const [noticeDays, setNoticeDays] = useState(String(subscription?.cancellation_notice_days ?? 0));
+  const [billingUrl, setBillingUrl] = useState(subscription?.billing_url ?? "");
   const [error, setError] = useState("");
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     const amountCents = Math.round(Number(amount) * 100);
     const interval = Number(intervalMonths);
+    const notice = Number(noticeDays);
+    if (!Number.isInteger(notice) || notice < 0 || notice > 365) {
+      setError("Cancellation notice must be between 0 and 365 days.");
+      return;
+    }
+    if (billingUrl.trim()) {
+      try {
+        if (!["http:", "https:"].includes(new URL(billingUrl.trim()).protocol)) throw new Error();
+      } catch {
+        setError("Enter a complete http or https billing page URL.");
+        return;
+      }
+    }
     if (!name.trim() || !Number.isFinite(amountCents) || amountCents < 0) {
       setError("Enter a name and a valid amount.");
       return;
@@ -98,6 +113,8 @@ export function SubscriptionForm({
         id: subscription?.id,
         name: name.trim(),
         amount_cents: amountCents,
+        cancellation_notice_days: notice,
+        billing_url: billingUrl.trim() || null,
         billing_cycle: interval === 12 ? "annual" : interval === 1 ? "monthly" : "custom",
         billing_day:
           subscription?.next_renewal_on === nextRenewalOn
@@ -237,8 +254,8 @@ export function SubscriptionForm({
                 <option value="trial">Trial</option>
                 <option value="active">Active</option>
                 <option value="paused">Paused</option>
-                <option value="ending">Ending</option>
-                <option value="cancelled">Cancelled</option>
+                <option value="ending">Cancelled with provider · access remains</option>
+                <option value="cancelled">Cancelled with provider · ended</option>
               </select>
             </Field>
           </div>
@@ -248,6 +265,17 @@ export function SubscriptionForm({
               <input type="date" required value={trialEndsOn} onChange={(event) => setTrialEndsOn(event.target.value)} className="input" />
             </Field>
           )}
+
+          <div className="grid gap-4 sm:grid-cols-[160px_1fr]">
+            <Field label="Cancellation notice (days)">
+              <input type="number" min={0} max={365} value={noticeDays} onChange={(event) => setNoticeDays(event.target.value)} className="input" />
+              <span className="mt-1 block text-xs text-[var(--app-muted)]">Use 0 if no advance notice is required.</span>
+            </Field>
+            <Field label="Billing or cancellation page (optional)">
+              <input type="url" value={billingUrl} onChange={(event) => setBillingUrl(event.target.value)} placeholder="https://…" className="input" />
+              {subscription && <a className="mt-2 block text-xs underline" href="/subscriptions/renewals">Plan a cancellation in Needs attention</a>}
+            </Field>
+          </div>
 
           {["ending", "cancelled"].includes(lifecycleStatus) && (
             <div className="grid gap-4 sm:grid-cols-2">

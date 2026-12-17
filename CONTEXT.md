@@ -32,6 +32,14 @@ _Avoid_: Free subscription
 The confirmed end of future renewals for a subscription, which may occur before access to the service expires.
 _Avoid_: Deletion, pause
 
+**Cancellation Plan**:
+An intention to cancel that stays pending until cancellation with the provider is confirmed. Expected charges continue while the plan is pending.
+_Avoid_: Confirmed cancellation, stopped renewal
+
+**Cancellation Deadline**:
+The date by which the user needs to act with the provider to avoid the next renewal, allowing for any required notice period.
+_Avoid_: Access end date
+
 **Price**:
 The final tax-inclusive amount expected to be charged for one renewal period.
 _Avoid_: Pre-tax price, subtotal
